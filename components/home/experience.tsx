@@ -8,7 +8,7 @@ import { experiences } from "@/data/experience";
 function RoleDetails({
   details,
 }: {
-  details: { title: string; description: string }[];
+  details: { title: string; description: string; href?: string }[];
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -46,6 +46,11 @@ function RoleDetails({
               <p className="text-sm md:text-base font-light leading-relaxed text-foreground/70">
                 {detail.description}
               </p>
+              {detail.href && (
+                <Link href={detail.href} className="text-sm w-fit hover:underline">
+                  read the write-up →
+                </Link>
+              )}
             </div>
           ))}
         </div>

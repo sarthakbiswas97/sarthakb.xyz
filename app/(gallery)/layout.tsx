@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ...siteMetadata,
     title,
     description,
+    alternates: { canonical: "/gallery" },
     openGraph: {
       ...siteMetadata.openGraph,
       type: "website",

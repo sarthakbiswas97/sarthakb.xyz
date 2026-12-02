@@ -49,15 +49,27 @@ export default function Hero() {
 
         <div className="flex flex-wrap gap-4">
           <Link
-            href="/#projects"
+            href="/#work"
             className="group flex items-center gap-2 text-lg hover:underline"
           >
-            <span>view projects</span>
+            <span>selected work</span>
             <ArrowUp
               size={20}
               className="group-hover:rotate-45 transition-transform duration-300"
             />
           </Link>
+          <a
+            href="/resume/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-2 text-lg hover:underline"
+          >
+            <span>resume</span>
+            <ArrowUp
+              size={20}
+              className="group-hover:rotate-45 transition-transform duration-300"
+            />
+          </a>
         </div>
       </div>
     </section>

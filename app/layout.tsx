@@ -3,7 +3,6 @@ import { Bodoni_Moda, Hubot_Sans, Instrument_Serif } from "next/font/google";
 import Navbar from "@/components/navbar";
 import Terminal from "@/components/terminal";
 import Footer from "@/components/footer";
-import ChatBubble from "@/components/home/chat-bubble";
 import { siteMetadata, siteConfig } from "@/config/siteConfig";
 import { Analytics } from "@vercel/analytics/react";
 import { PostHogProvider, PostHogPageView } from "@posthog/next";
@@ -37,27 +36,35 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const currentExperience = experiences.reduce((latest, experience) =>
+    experience.id > latest.id ? experience : latest
+  );
+  const [city, country] = user.location
+    .split(",")
+    .map((part) => part.trim().replace(/^\w/, (letter) => letter.toUpperCase()));
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
-    name: user.name,
-    jobTitle: experiences[experiences.length - 1]?.roles[0]?.title,
+    name: siteConfig.authors[0].name,
+    jobTitle: currentExperience.roles[0]?.title,
     description: siteConfig.description,
     url: siteConfig.url,
     sameAs: [
       siteConfig.links.linkedin,
       siteConfig.links.twitter,
       siteConfig.links.github,
+      siteConfig.links.huggingface,
     ],
     worksFor: {
       "@type": "Organization",
-      name: experiences[experiences.length - 1]?.company,
+      name: currentExperience.company,
+      url: currentExperience.website,
     },
     address: {
       "@type": "PostalAddress",
-      addressLocality: user.location,
-      addressCountry: user.location.split(",")[1].trim(),
-      postalCode: user.postalCode,
+      addressLocality: city,
+      addressCountry: country,
     },
   };
 
@@ -80,7 +87,6 @@ export default function RootLayout({
               {children}
               <Footer />
               <Terminal />
-              {/* <ChatBubble /> */}
               <Analytics />
             </Providers>
           </PostHogProvider>
@@ -90,7 +96,6 @@ export default function RootLayout({
             {children}
             <Footer />
             <Terminal />
-            {/* <ChatBubble /> */}
             <Analytics />
           </Providers>
         )}

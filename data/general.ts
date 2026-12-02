@@ -1,26 +1,24 @@
 export const user = {
   name: "sarthak biswas",
-  location: "varanasi, india",
+  location: "bangalore, india",
   timezone: "Asia/Calcutta",
-  postalCode: "221001",
-  role: "ai engineer",
+  role: "applied ai engineer",
   openForWork: true,
   hero: {
     title: "",
-    subtitle: "ai engineer",
+    subtitle: "applied ai engineer",
     userExcerpt:
-      "i build what comes after pretraining — fine-tuning pipelines, rl environments, reward systems, and production ml that ships.",
+      "i post-train small open models, build the evals that decide whether they ship, and serve them on our own gpu. applied ai engineer at libra ai.",
   },
   footer: {
-    subtitle: "ai engineer",
+    subtitle: "applied ai engineer",
   },
   socials: {
     linkedin: "https://linkedin.com/in/sarthak-biswas",
-    twitter: "https://twitter.com/overfitandchill",
+    twitter: "https://x.com/sarthak_bisws",
     github: "https://github.com/sarthakbiswas97?tab=repositories",
     huggingface: "https://huggingface.co/sarthakbiswas",
     mail: "mailto:sarthak.sbiswas@gmail.com",
   },
-  playlist: "1YODNPvuFFJtpgvyxZnxYG",
   hobbies: ["travel", "photography", "coffee"],
 };

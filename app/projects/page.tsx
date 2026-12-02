@@ -7,6 +7,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Projects",
   description: "All projects by Sarthak Biswas.",
+  alternates: { canonical: "/projects" },
 };
 
 export default function ProjectsPage() {

@@ -2,6 +2,8 @@ import { siteConfig } from "@/config/siteConfig";
 import { getAllPostsMeta } from "@/lib/blog";
 import { projects } from "@/data/projects";
 import { user } from "@/data/general";
+import { experiences } from "@/data/experience";
+import { work } from "@/data/work";
 
 export function GET() {
   const posts = getAllPostsMeta();
@@ -25,6 +27,26 @@ ${user.hero.userExcerpt}
 - Twitter: ${user.socials.twitter}
 - Email: ${user.socials.mail}
 - Hugging Face: ${user.socials.huggingface}
+
+## Experience
+
+${[...experiences]
+  .sort((a, b) => b.id - a.id)
+  .flatMap((exp) =>
+    exp.roles.map(
+      (role) =>
+        `- ${role.title}, ${exp.company} (${role.period}): ${role.description}${
+          role.details?.length
+            ? "\n" + role.details.map((d) => `  - ${d.title}: ${d.description}`).join("\n")
+            : ""
+        }`
+    )
+  )
+  .join("\n")}
+
+## Selected Work
+
+${work.map((item) => `- [${item.title}](${siteConfig.url}/blog/${item.slug}) (${item.period}, ${item.result}): ${item.summary}`).join("\n")}
 
 ## Blog Posts
 
