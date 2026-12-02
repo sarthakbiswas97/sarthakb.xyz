@@ -1,8 +1,7 @@
 # sarthakb.xyz
 
 My personal site: selected post-training work, writing, projects and a photo gallery.
-Next.js + Tailwind. A fork of [Ankur Gajurel](https://github.com/ankurgajurel)'s
-portfolio template, MIT licensed — see LICENSE.
+Next.js + Tailwind, MIT licensed — see LICENSE.
 
 ## Features
 
@@ -104,8 +103,3 @@ Update config/siteConfig.ts for SEO metadata, URL, and OpenGraph settings.
 ## License
 
 Distributed under the MIT License. See LICENSE for more information.
-
----
-
-Template by [Ankur Gajurel](https://github.com/ankurgajurel) (MIT).
-Content and modifications © 2026 Sarthak Biswas.
