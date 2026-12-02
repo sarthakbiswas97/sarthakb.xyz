@@ -229,8 +229,8 @@ export const projects: Project[] = [
         items: [
           "model 1: dual-branch embedding network (560k params) — zone embeddings with hash-based pair embedding, 24 continuous features, residual blocks. best at smooth interpolation for common routes",
           "model 2: lightgbm (81 trees) — gradient-boosted trees with zone ids as native categoricals. near-zero bias (-6s) on rare pairs where the neural net struggles (-106s bias)",
-          "model 3: ft-transformer (406k params) — implemented from scratch, each feature projected into a 128-dim token, 3-layer self-attention with [cls] aggregation. positive bias (+65s) offsets nn's negative bias",
-          "ensemble weights optimized via grid search on full dev set: 0.6 nn + 0.2 lgbm + 0.2 ft-transformer",
+          "model 3: ft-transformer (169k params) — implemented from scratch, each feature projected into a 96-dim token, 2-layer self-attention with [cls] aggregation. near-zero bias (-1s) and a different error pattern from the nn",
+          "ensemble weights optimized via grid search on full dev set: 0.5 nn + 0.3 lgbm + 0.2 ft-transformer",
         ],
       },
       {
@@ -246,7 +246,7 @@ export const projects: Project[] = [
         title: "results",
         items: [
           "253s mae — 28% better than xgboost baseline (351s). ensemble reduced mae from 261s (best single model) to 253s",
-          "nn: 261.2s (precision on common routes) | lgbm: 261.7s (low bias on rare pairs) | ft: 284.7s (different error pattern, bias offset)",
+          "nn: 261.2s (precision on common routes) | lgbm: 261.7s (low bias on rare pairs) | ft: 267.0s (different error pattern, near-zero bias)",
           "diagnostic-driven tuning identified rare-pair bias as the true bottleneck — no amount of nn tuning could fix it, lightgbm solved it",
           "inference under 4ms per request via onnx runtime, total model weights 6.3mb (2.3 + 2.4 + 1.6)",
         ],

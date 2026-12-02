@@ -205,7 +205,7 @@ I also evaluated INT8 dynamic quantization (`torch.ao.quantization.quantize_dyna
 | NN + LightGBM (2 models) | 254s | -28% |
 | **NN + LGBM + FT (3 models)** | **253s** | **-28%** |
 
-Total model weights: 6.1 MB (NN 2.3 MB + LightGBM 2.4 MB + FT-Transformer 1.6 MB). Docker image: 1.4 GB. Inference: ~4ms.
+Total model weights: 6.3 MB (NN 2.3 MB + LightGBM 2.4 MB + FT-Transformer 1.6 MB). Docker image: 1.4 GB. Inference: ~4ms.
 
 Every constraint met with room to spare.
 
