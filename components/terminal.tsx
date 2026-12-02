@@ -154,7 +154,6 @@ export default function Terminal() {
   const inputRef = useRef<HTMLInputElement>(null);
   const terminalRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const clickSoundRef = useRef<HTMLAudioElement>(null);
   const terminalContainerRef = useRef<HTMLDivElement>(null);
 
   const initialSizeRef = useRef({
@@ -555,24 +554,6 @@ export default function Terminal() {
     setCurrentTheme(theme === "dark" ? themes["night-owl"] : themes["default"]);
   }, [theme]);
 
-  const hasPlayedSound = useRef(false);
-
-  useEffect(() => {
-    if (isVisible && clickSoundRef.current && !hasPlayedSound.current) {
-      clickSoundRef.current.volume = 0.5;
-      clickSoundRef.current.currentTime = 0;
-      clickSoundRef.current.play().catch(() => {
-        // Silent catch for browsers that block autoplay
-      });
-
-      hasPlayedSound.current = true;
-    }
-
-    if (!isVisible) {
-      hasPlayedSound.current = false;
-    }
-  }, [isVisible]);
-
   if (!isVisible) {
     return null;
   }
@@ -737,12 +718,6 @@ export default function Terminal() {
           ref={audioRef}
           src="https://cdn.pixabay.com/audio/2025/04/26/audio_e7ea8791cb.mp3"
           loop
-          style={{ display: "none" }}
-        />
-        <audio
-          ref={clickSoundRef}
-          src="/sounds/handgun-click.mp3"
-          preload="auto"
           style={{ display: "none" }}
         />
       </motion.div>
