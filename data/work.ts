@@ -24,7 +24,7 @@ export const work: WorkItem[] = [
     area: "post-training · evals · inference",
     result: "hard errors 28% → 11%",
     summary:
-      "about 22 lora fine-tunes from lfm2.5-230m to qwen3.5-4b on synthetic, teacher-labelled data, a blind 7-arm bake-off, a pre-registered eval, fp8 quantization and a decode-cost model for a hybrid linear-attention architecture.",
+      "a 230m lfm in june, then about 20 lora fine-tunes on qwen3.5 and lfm bases on synthetic, teacher-labelled data, a blind 7-arm bake-off, a pre-registered eval, fp8 quantization and a decode-cost model for a hybrid linear-attention architecture.",
   },
   {
     slug: "fine-tuning-an-nli-encoder-as-a-classifier",

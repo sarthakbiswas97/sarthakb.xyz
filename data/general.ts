@@ -8,7 +8,7 @@ export const user = {
     title: "",
     subtitle: "applied ai engineer",
     userExcerpt:
-      "i post-train small open models, build the evals that decide whether they ship, and serve them on our own gpu. applied ai engineer at libra ai.",
+      "i post-train small open models, build the evals that decide whether they ship, and the systems that serve them. applied ai engineer at libra ai.",
   },
   footer: {
     subtitle: "applied ai engineer",

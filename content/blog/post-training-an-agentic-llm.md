@@ -1,6 +1,6 @@
 ---
-title: "The Ruler Kept Being the Bug — Five Weeks Post-Training an Agentic LLM (18% → 42% on Unseen Tasks)"
-excerpt: "I tried to replace a rented frontier model in an agent loop with a self-hosted open model. QLoRA SFT took Qwen3-32B from 18% to 42% on unseen tool-use tasks. DPO failed three times, GRPO didn't transfer, pass@k explained why, and a stock 27B tied the incumbent with no training at all."
+title: "Post-Training an Agentic LLM: 18% → 42% on Unseen Tasks, and Why the Ruler Kept Being the Bug"
+excerpt: "Can a self-hosted open model run a long-prompt, many-tool agent loop as reliably as a frontier API model? QLoRA SFT took Qwen3-32B from 18% to 42% on unseen tool-use tasks. DPO failed three times, GRPO didn't transfer, pass@k explained why, and a stock 27B tied a frontier reference model with no training at all."
 date: "2026-12-02"
 tags: ["post-training", "agents", "sft", "dpo", "grpo", "evals", "qwen"]
 ogImage: "/blog/og-post-training-agentic-llm.png"
@@ -10,11 +10,11 @@ Here's every model that mattered, in order. Most of the interesting rows are the
 
 | # | Model | Method | Data | Result | What happened |
 |---|-------|--------|------|--------|---------------|
-| 1 | Qwen3-32B (stock) | -- | -- | 18.3% held-out | Baseline. Every pass was a correct abstention |
-| 2 | 32B iter-1 | QLoRA SFT | 41 trajectories | 20% = base | Perfect null. Trained under the wrong system prompt |
+| 1 | Qwen3-32B (stock) | -- | -- | 18.3% held-out (n = 71) | Baseline. Every pass was a correct abstention |
+| 2 | 32B iter-1 | QLoRA SFT | 41 trajectories | 20% = base (eval split, n = 20) | Perfect null. Trained under the wrong system prompt |
 | 3 | 32B run4 | QLoRA SFT | 150 | **35.2%** held-out, p = 0.0075 | First real lift. Unseen task families 3.1% → 21.9% |
 | 4 | **32B run5** | QLoRA SFT | 294 | **42.3%** held-out, p = 0.00002 | **Best result. 17 tasks gained, 0 lost** |
-| 5 | 32B run6 | QLoRA SFT | 404, lower LR | 30/65 vs 36/65 | Worse. More data and lower LR at once, not adopted |
+| 5 | 32B run6 | QLoRA SFT | 404, lower LR | 30/65 vs run5 36/65 (65 re-scorable held-out tasks) | Worse. More data and lower LR at once, not adopted |
 | 6 | 32B DPO-1 | DPO | 381 pairs | routing +0 | Preference margins grew 11×, behaviour didn't move |
 | 7 | 8B sft2 | QLoRA SFT | 615 | refuse 0/12 | Collapsed: 255 rows shared one reasoning template |
 | 8 | 8B sft4 | QLoRA SFT | 722, rewritten | 18.3 → 14.3 | Diversifying reasoning after the fact destroyed the signal |
@@ -23,11 +23,11 @@ Here's every model that mattered, in order. Most of the interesting rows are the
 | 11 | 8B v10 | QLoRA SFT | ~8,500 | held-out connectors 71.7% | Breadth up. Reliability flat |
 | 12 | 8B RFT | rejection-sampling FT | 247 own winners | +6.7 pts on targets | Zero erosion, missed the +8 bar |
 | 13 | 8B GRPO | GRPO | 93 tasks | +4.8 same-task, **−0.6 transfer** | Sharpened what it saw. Transferred nothing |
-| 14 | Qwen3.8-27B (stock) | **none** | -- | 0.67 vs incumbent ~0.68 | Tied the incumbent on real tasks with no training |
+| 14 | Qwen3.8-27B (stock) | **none** | -- | 0.67 vs reference ~0.68 | Tied a frontier reference model in the full agent loop, with no training |
 
-**In three lines:** QLoRA SFT took Qwen3-32B from 18% to 42% on 71 unseen tool-use tasks (p = 2e-5, zero regressions). DPO failed three times, GRPO sharpened what it saw but didn't transfer, and pass@k showed why. A stock 27B, measured properly, tied the incumbent with no training at all.
+**In three lines:** QLoRA SFT took Qwen3-32B from 18% to 42% on 71 unseen tool-use tasks (p = 2e-5, zero regressions). DPO failed three times, GRPO sharpened what it saw but didn't transfer, and pass@k showed why. A stock 27B, measured properly, tied a frontier reference model with no training at all.
 
-The goal was to replace a rented frontier model running an agent loop with a self-hosted open model we could train, inspect and control. Five weeks, about two dozen training runs, five base models evaluated and three fine-tuned, four post-training methods. The best fine-tune is row 4. The model that answered the question is row 14, and it was never trained.
+The question was whether an open model we could train and inspect could match a frontier API model inside a real agent loop. Five weeks, about two dozen training runs, five base models evaluated and three fine-tuned, four post-training methods. The best fine-tune is row 4. The model that answered the question is row 14, and it was never trained.
 
 This is the full log: the eval I had to build before any of it meant anything, every training method I tried, and the bugs that would have fooled me.
 
@@ -37,9 +37,9 @@ This is the full log: the eval I had to build before any of it meant anything, e
 
 An agent loop is not a chat completion. On every turn the model reads a long system prompt and the state of the user's connected apps, then decides: answer directly, ask a clarifying question, load the right tools, call them with correct arguments, recover when a call returns nothing, and write a grounded final answer. Or decide that the right move is to do nothing.
 
-The incumbent was a frontier model behind an API. The question I wrote down at the start:
+The reference was a frontier model behind an API. The question I wrote down at the start:
 
-> Does scorer-filtered SFT move a stock open model toward the incumbent on our eval?
+> Does scorer-filtered SFT move a stock open model toward the reference model on our eval?
 
 The metric was reliability: pass^k, not just pass@1. A model that is right 60% of the time on one sample and 20% of the time across five samples is not reliable, and reliability is what an agent loop needs.
 
@@ -64,9 +64,9 @@ Then the part I'd skip if I were in a hurry, and shouldn't have: **I measured th
 
 A recall of 0.72 means the first scorer rejected more than a quarter of valid answers. Every model would have looked worse than it was, and every comparison between models would have been noise.
 
-A blind spec check on the eval tasks found **4 of 20 were mis-authored**, including one that rewarded the wrong record. And the incumbent's first score, 25%, turned out to be an eval artifact: 3 of 24 contracts failed their own ground truth, and 14 of 17 rejected valid rephrasings of arguments.
+A blind spec check on the eval tasks found **4 of 20 were mis-authored**, including one that rewarded the wrong record. And the reference model's first score, 25%, turned out to be an eval artifact: 3 of 24 contracts failed their own ground truth, and 14 of 17 rejected valid rephrasings of arguments.
 
-Once the scorer was honest and the eval ran under production conditions (the real system prompt, connected apps, the production sampling temperature, the eval clock pinned), the incumbent scored **23% pass@1 and 20% pass^5**. That was the real ceiling I was chasing. Not 90%. Twenty-three.
+Once the scorer was honest and the eval ran under production conditions (the real system prompt, connected apps, the production sampling temperature, the eval clock pinned), the reference model scored **23% pass@1 and 20% pass^5**. That was the real ceiling I was chasing. Not 90%. Twenty-three.
 
 **Why it matters**: Every number later in this post depends on this table. If I'd trained against the first scorer, I'd have optimised for a ruler that rejected a quarter of correct answers.
 
@@ -74,7 +74,7 @@ Once the scorer was honest and the eval ran under production conditions (the rea
 
 ## The Perfect Null (Score: 20% = 20%)
 
-The first fine-tune used 41 trajectories from the incumbent, filtered by the scorer. Full tool coverage, 19 demonstrations of the key tool-loading convention.
+The first fine-tune used 41 trajectories sampled from a frontier model, filtered by the scorer. Full tool coverage, 19 demonstrations of the key tool-loading convention.
 
 Score: 20%. The base model scored 20%. Not close. Identical.
 
@@ -92,7 +92,7 @@ The fix was to build the real per-task prompt inside the generator, plus a parit
 
 A "gold" here is a full trajectory: system prompt, user turn, the model's reasoning, every tool call, every tool result, and the final answer. It counts only if it passes the outcome-contract scorer when replayed through the simulator under the real prompt.
 
-Sampling golds from the incumbent was expensive and thin. Most attempts failed and the survivors clustered in two easy task families. So from the second iteration on, golds were **scripted replays**: each task's correct tool sequence and key arguments played through the real simulator, with authored reasoning for each step and the authored final answer. They are correct by construction, and every one is checked by the scorer.
+Sampling golds from a frontier model was low-yield: 39 usable golds from 142 attempts, clustered in two easy task families. So from the second iteration on, golds were **scripted replays**: each task's correct tool sequence and key arguments played through the real simulator, with authored reasoning for each step and the authored final answer. They are correct by construction, and every one is checked by the scorer.
 
 The trap with scripted data is that it's easy to generate a lot of it that teaches nothing new. The first 150 tasks across five families contained only **26 distinct "signatures"** (family, tool sequence, set of argument keys). Renaming entities and changing filter values doesn't count. A model trained on that learns 26 things, 6 times each.
 
@@ -108,7 +108,7 @@ The recipe stayed fixed so the data was the only variable: QLoRA on Qwen3-32B, r
 
 The supervised signal is tiny. In the 294-gold run, supervised tokens were 5.3% of the sequence: 67,937 tokens, a median of 224 per example. Everything else is context the model reads but isn't trained to produce.
 
-**run4 (150 golds).** 57 steps, about $1 on one H100. The eval split went from 20% to 45%. On 71 held-out tasks the model never saw, **18.3% → 35.2%** (+16.9 points, McNemar p = 0.0075, 15 gains / 3 losses). The rule I'd set before looking was +15 points and p < 0.05, so this was a policy, not memorisation.
+**run4 (150 golds).** 57 steps, about $1 on one H100. The eval split went from 20% to 45%. On 71 held-out tasks the model never saw, **18.3% → 35.2%** (+16.9 points, McNemar p = 0.0075, 15 gains / 3 losses). The rule I'd set before looking was +15 points and p < 0.05, so the gain held on tasks it had never seen.
 
 The more interesting test: 32 tasks from four families that were **completely absent from training**. 3.1% → 21.9% (+18.8 points, p = 0.031, 6 gains / 0 losses). One family, long chains, stayed at 0/8 before and after.
 
@@ -120,7 +120,7 @@ The more interesting test: 32 tasks from four families that were **completely ab
 | run4, 150 golds | 35.2% |
 | **run5, 294 golds** | **42.3% (30/71)** |
 
-![Qwen3-32B on 71 unseen tool-use tasks: 18.3% stock, 35.2% after 150 golds, 42.3% after 294 golds](/blog/ultra-32b-curve.png)
+![Qwen3-32B on 71 unseen tool-use tasks: 18.3% stock, 35.2% after 150 golds, 42.3% after 294 golds](/blog/agentic-32b-curve.png)
 
 +23.9 points over base, **McNemar p = 0.00002, 17 gains and 0 losses**. It cleared the bar, so the conclusion was: the data slope continues, scale the data.
 
@@ -180,9 +180,9 @@ I didn't believe a single-sample gain, so I re-measured with **K=8 paired sample
 
 ## The A/B That Was Measured With a Bent Ruler
 
-By now the design was a small orchestrator with a stronger model writing the final answer. I ran a three-arm A/B on the real system: 8B alone, 8B orchestrating with a stronger writer, and the incumbent. 10 scenarios × 8 repetitions each, deterministic per-family checkers, tripwires for fabrication and leaked reasoning.
+By now the design was a small orchestrator with a stronger model writing the final answer. I ran a three-arm A/B in the full agent loop: 8B alone, 8B orchestrating with a stronger writer, and the frontier reference model. 10 scenarios × 8 repetitions each, deterministic per-family checkers, tripwires for fabrication and leaked reasoning.
 
-The headline was good: the gated orchestrator at 75.3% vs the 8B alone at 63.5% vs the incumbent at 73.4%. The solo 8B leaked its reasoning into the user-facing answer in **69%** of turns. With the gate, 0.
+The headline was good: the gated orchestrator at 75.3% vs the 8B alone at 63.5% vs the reference model at 73.4%. The solo 8B leaked its reasoning into the user-facing answer in **69%** of turns. With the gate, 0.
 
 The next morning I audited the checkers instead of celebrating.
 
@@ -210,7 +210,7 @@ The missing measurement was pass@k. I took 8 winnable multi-step "drive to a con
 | 5 | 0/32 | 1/32 |
 | 8 | 0/32 | 0/32 |
 
-![pass@16 by chain depth: 19% at depth 3, 0% at depths 5 and 8](/blog/ultra-passk-depth.png)
+![pass@16 by chain depth: 19% at depth 3, 0% at depths 5 and 8](/blog/agentic-passk-depth.png)
 
 Outcome-only RL has a gradient only where pass@k is strictly between 0 and k. At depth 5 and 8 the model **never** succeeds in 16 tries, so a binary outcome reward is zero for every sample and there is nothing to learn from. GRPO wasn't failing to transfer because of the algorithm. For the deep chains, the reward was simply absent.
 
@@ -240,17 +240,20 @@ The diagnostic I use now:
 
 At this point I had a rule I should have had in week one: no training without a pre-measured deficit larger than the minimum detectable effect.
 
-So I measured a newer stock model, Qwen3.8-27B (a hybrid linear-attention architecture), with no fine-tuning at all. First on single calls under production conditions (long prompt, 30 tools, 16-turn history): 21/21. Then end to end on **54 real tasks** (18 tasks × 3 repetitions) through the full system, with a fixed backend, seeded documents and a 240-second deadline.
+So I measured a newer stock model, Qwen3.8-27B (a hybrid linear-attention architecture), with no fine-tuning at all. First on single calls under production conditions (long prompt, 30 tools, 16-turn history): 21/21. Then end to end on **54 in-system tasks** (18 tasks × 3 repetitions) in the full agent loop, against a fixed, seeded test backend with a 240-second deadline.
 
-| Model | Score on 54 real tasks |
-|-------|------------------------|
+| Model | Score (18 tasks × 3) |
+|-------|----------------------|
 | Fine-tuned 8B champion | 0.02 (1/54) |
 | **Stock 27B, no training** | **0.67 (36/54)** |
-| Incumbent frontier model | ~0.68 |
+| Frontier reference model | ~0.68 (27 of 40 valid turns; 14 lost to an API limit) |
 
-The fine-tuned 8B that looked good on single calls fell apart in the real multi-step loop. The stock 27B tied the incumbent.
+One checker was fixed after the first read and re-applied to all three arms; before the fix the 27B scored 0.59 (32/54).
+
+The fine-tuned 8B that looked good on single calls fell apart in the real multi-step loop. The stock 27B tied the reference model.
 
 Then pass@k on the 27B's failures, for $0.37: on every task that could be validly measured, **pass@5 = 1**. Every failure was a reliability miss, not a capability gap. Training would have meant fine-tuning into a ceiling the model didn't have.
+
 ---
 
 ## What I'd Do Differently

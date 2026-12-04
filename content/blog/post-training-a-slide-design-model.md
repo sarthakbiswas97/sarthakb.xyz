@@ -1,5 +1,5 @@
 ---
-title: "When the Bug Was the Prompt — Post-Training a Slide-Design Model with SFT, DPO and a Verifier"
+title: "Post-Training a Slide-Design Model: SFT, DPO, a Verifier, and a Prompt Bug"
 excerpt: "One week fine-tuning a Qwen model on Tinker to lay out slides as editable HTML. A cheap deterministic verifier with best-of-N fixed what DPO couldn't, a taste judge showed what selection can't fix, and the defect I spent two days training away was in the prompt contract."
 date: "2026-11-29"
 tags: ["post-training", "sft", "dpo", "tinker", "evals", "best-of-n", "qwen"]
@@ -14,7 +14,7 @@ Here's the week, run by run. The most useful row has no training in it at all.
 | 2 | v2 scaled | 93 designer-grade slides, 88% clean | 9 fail / 5 borderline (of 14) | Top-loading persisted. Read as an SFT ceiling |
 | 3 | SFT tweak | +24 sparse examples, 60 steps | 9 → 3 fails | Better, not fixed |
 | 4 | **Best-of-N + verifier** | **No training** | **8 → 0 fails, 14/14 acceptable** | A cheap check picked a good sample |
-| 5 | Step 80 | Later checkpoint | 19/20 on the real HTML validator | Integration-ready |
+| 5 | Step 80 | Later checkpoint | 19/20 on the target editor's HTML validator | The one miss fell back to a placeholder |
 | 6 | Float DPO | 92 same-input pairs | Failed | Truncated at 4,096 tokens, wrong lever |
 | 7 | Taste study | Vision judge | 2.95 vs teacher 3.83 | The model had no high-taste mode |
 | 8 | Taste DPO | 158 pairs | Superseded | Built the same day the real cause turned up |
@@ -76,11 +76,11 @@ The cheapest experiment of the week: instead of changing weights, sample several
 
 ![Held-out slides with a layout failure: 8 of 14 with a single sample, 0 of 14 with best-of-N and the verifier](/blog/slides-best-of-n.png)
 
-Single sample: **8** layout failures on the 14 held-out slides. Best-of-N plus the deterministic check: **0 failures, 9 clean, 14/14 acceptable.** No training run, no new data.
+In the inference shim's own run, a single sample per slide gave **8** layout failures on the 14 held-out slides (a different sampling setup from the 3-fail count above, so the two don't compare directly). Best-of-N plus the deterministic check: **0 failures, 9 clean, 14/14 acceptable.** No training run, no new data.
 
 One caveat I want to be clear about: the float detector is both the selector and the metric here. This shows the model *can* produce a passing layout within a few samples, and that a free check can find it. It doesn't show a judge-independent quality gain. n = 14, so the upper bound on the true failure rate is still about 23%.
 
-The next day, a later checkpoint (step 80) went through the product's real HTML validator: **19/20** slides passed. The one miss was a bar chart on a dark theme where all six samples floated, and it fell back cleanly to a placeholder slide. The weakness was concentrated in the thinnest data cell.
+The next day, a later checkpoint (step 80) went through the target editor's HTML validator: **19/20** slides passed. The one miss was a bar chart on a dark theme where all six samples floated, and it fell back cleanly to a placeholder slide. The weakness was concentrated in the thinnest data cell.
 
 ---
 
@@ -131,7 +131,7 @@ The final round (v3) trained on 135 rows of gold slides. A rank sweep showed ran
 
 ## Serving: Every Byte Must Match
 
-The model ran behind a best-of-N pipeline: **N = 4** parallel samples at temperature 0.6 (the serving endpoint doesn't support `n > 1`, so they're separate calls), max 6,144 tokens, any output that didn't finish cleanly rejected. Each candidate is rendered and scored with a port of the training repo's scorer:
+The serving path takes best-of-N: **N = 4** parallel samples at temperature 0.6 (the serving endpoint doesn't support `n > 1`, so they're separate calls), max 6,144 tokens, any output that didn't finish cleanly rejected. Each candidate is rendered and scored with a port of the training repo's scorer:
 
 - **hard gates:** valid HTML, at least 3 distinct palette tokens used, no off-palette saturated colours, completeness ≥ 0.9 (each content string at ≥ 70% word recall), no overflow (more than 32 px clipped on any side), no collision (more than 30% overlap), no leaked escaped tags,
 - **ranking:** passes the gates, then no overflow, then vertical fill inside [0.42, 0.70], then completeness, then distance to that band.
@@ -140,8 +140,8 @@ The system prompt in serving is **byte-identical** to the one the model was trai
 
 Integration surfaced a whole class of train/serve skew. Each one would have quietly degraded the model:
 
-- **Archetypes.** The surrounding system tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
-- **Looks.** Mapping existing themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
+- **Archetypes.** The host app tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
+- **Looks.** Mapping the host app's themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
 - **Fill metric.** Training scored vertical fill as a 1-D band; the serving renderer measured 2-D area coverage. I added a vertical-fill measure so the band meant the same thing in both places.
 - **Image slots** rendered as 0×0 until filled, so image slides scored as empty. Scoring now fills the slot with a placeholder first.
 - **The picker preferred the worst slide.** When no candidate passed every gate, the first ranking used raw vertical fill as its last key, so it chose the *most overflowing* slide (fill > 1.0 means content clipped off the frame). Adding a no-overflow key and ranking by distance from the band fixed it.

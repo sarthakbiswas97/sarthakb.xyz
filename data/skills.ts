@@ -8,7 +8,7 @@ export const skills: Skill[] = [
   {
     id: "ai-ml",
     title: "ai / ml",
-    items: ["PyTorch", "HF Transformers", "Scikit-learn", "Unsloth AI", "vLLM"],
+    items: ["PyTorch", "HF Transformers", "TRL", "PEFT", "Unsloth AI", "vLLM", "TEI", "llm-compressor", "Qdrant", "Modal", "Tinker", "Scikit-learn"],
   },
   {
     id: "techniques",
@@ -23,7 +23,7 @@ export const skills: Skill[] = [
   {
     id: "backend-databases",
     title: "backend / databases",
-    items: ["FastAPI", "Celery", "Redis", "PostgreSQL", "Vector Databases"],
+    items: ["FastAPI", "Celery", "Redis", "PostgreSQL", "Hatchet"],
   },
   {
     id: "cloud-devops",
