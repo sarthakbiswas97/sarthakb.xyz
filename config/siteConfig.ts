@@ -1,12 +1,25 @@
 import { user } from "@/data/general";
+import { experiences } from "@/data/experience";
 import { Metadata } from "next";
 
+const UPPERCASE_WORDS = new Set(["ai"]);
+
 /**
- * Proper-case names for structured data and search snippets. The site copy itself stays lowercase.
+ * Structured data and search snippets use proper case; the site copy itself stays lowercase.
  */
+function toProperCase(text: string): string {
+  return text.replace(/\w+/g, (word) =>
+    UPPERCASE_WORDS.has(word) ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)
+  );
+}
+
+const currentExperience = experiences.reduce((latest, experience) =>
+  experience.id > latest.id ? experience : latest
+);
+
 const currentPosition = {
-  jobTitle: "Applied AI Engineer",
-  employer: { name: "Libra AI", url: "https://trylibra.ai/" },
+  jobTitle: toProperCase(currentExperience.roles[0].title),
+  employer: { name: toProperCase(currentExperience.company), url: currentExperience.website },
 };
 
 export const siteConfig = {

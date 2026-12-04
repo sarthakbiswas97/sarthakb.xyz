@@ -202,7 +202,7 @@ const CHARTS: Chart[] = [
   {
     file: "agentic-passk-depth.png",
     title: "pass@16 by chain depth (8B champion)",
-    subtitle: "8 winnable multi-step chains × 16 samples · outcome-only reward needs 0 < pass@k < k",
+    subtitle: "8 winnable chains × 16 samples · outcome-only reward needs 0 < pass@k < k",
     max: 25,
     axisLabel: "chains concluded",
     bars: [

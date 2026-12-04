@@ -140,11 +140,15 @@
     overflow-x: auto;
 }
 
+.prose code {
+    overflow-wrap: anywhere;
+}
+
 .post-image-dark,
 .dark .post-image-light {
     display: none;
 }
 
 .dark .post-image-dark {
-    display: inline;
+    display: block;
 }

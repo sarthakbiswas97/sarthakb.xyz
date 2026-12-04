@@ -20,10 +20,16 @@ function escapeXml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const NO_BREAK_SPACE = " ";
+
+function keepArrowWithPreviousWord(text: string): string {
+  return text.replace(/ →/g, `${NO_BREAK_SPACE}→`);
+}
+
 function wrap(text: string, maxChars: number): string[] {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(/\s+/)) {
+  for (const word of keepArrowWithPreviousWord(text).split(/[^\S ]+/)) {
     if ((line + " " + word).trim().length > maxChars) {
       if (line) lines.push(line);
       line = word;

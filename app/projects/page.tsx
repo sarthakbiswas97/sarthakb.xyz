@@ -36,7 +36,7 @@ export default function ProjectsPage() {
               <h2 className="text-3xl md:text-5xl font-medium mb-4">
                 {project.name}
               </h2>
-              <div className="flex flex-col md:flex-row md:items-center gap-4 text-sm text-foreground/60">
+              <div className="flex flex-col md:flex-row md:items-center gap-4 text-sm text-foreground/70">
                 <time>{project.date}</time>
                 <div className="flex flex-wrap gap-2">
                   {project.technologies?.map((tag: string) => (
@@ -95,7 +95,7 @@ export default function ProjectsPage() {
                 <div className="flex flex-col gap-10 mb-6">
                   {project.contentSections.map((section, i) => (
                     <div key={i}>
-                      <h3 className="text-sm tracking-widest uppercase text-foreground/40 mb-4">
+                      <h3 className="text-sm tracking-widest uppercase text-foreground/70 mb-4">
                         / {section.title}
                       </h3>
                       <ul className="flex flex-col gap-2">
@@ -119,7 +119,7 @@ export default function ProjectsPage() {
 
               {project.workflow && project.workflow.length > 0 && (
                 <div className="mt-16 not-prose">
-                  <h2 className="text-sm tracking-widest uppercase text-foreground/40 mb-6">
+                  <h2 className="text-sm tracking-widest uppercase text-foreground/70 mb-6">
                     / how it works
                   </h2>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-px border border-foreground/10">
@@ -128,7 +128,7 @@ export default function ProjectsPage() {
                         key={i}
                         className="p-4 border-r last:border-r-0 border-foreground/10"
                       >
-                        <span className="text-xs text-foreground/30 block mb-2">
+                        <span className="text-xs text-foreground/70 block mb-2">
                           {String(i + 1).padStart(2, "0")}
                         </span>
                         <span className="text-sm font-light">{step}</span>
@@ -140,7 +140,7 @@ export default function ProjectsPage() {
 
               {project.features && project.features.length > 0 && (
                 <div className="mt-16 not-prose">
-                  <h2 className="text-sm tracking-widest uppercase text-foreground/40 mb-6">
+                  <h2 className="text-sm tracking-widest uppercase text-foreground/70 mb-6">
                     / features
                   </h2>
                   <div className="flex flex-col gap-0">

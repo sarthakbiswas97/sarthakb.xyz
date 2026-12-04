@@ -50,7 +50,7 @@ export default function HomeSkills() {
       <div className="flex flex-col gap-4 md:hidden">
         {skills.map((skill) => (
           <div key={skill.id} className="table-border pb-4 font-light">
-            <div className="text-xs text-foreground/50 mb-1">/ {skill.title.toUpperCase()}</div>
+            <div className="text-xs text-foreground/70 mb-1">/ {skill.title.toUpperCase()}</div>
             <div className="text-sm flex flex-wrap gap-1.5">
               {skill.items.map((item) => (
                 <span

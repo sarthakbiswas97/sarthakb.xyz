@@ -1,11 +1,9 @@
 export const user = {
   name: "sarthak biswas",
   location: "bangalore, india",
-  timezone: "Asia/Calcutta",
   role: "applied ai engineer",
   openForWork: true,
   hero: {
-    title: "",
     subtitle: "applied ai engineer",
     userExcerpt:
       "i post-train small open models, build the evals that decide whether they ship, and the systems that serve them. applied ai engineer at libra ai.",
@@ -20,5 +18,4 @@ export const user = {
     huggingface: "https://huggingface.co/sarthakbiswas",
     mail: "mailto:sarthak.sbiswas@gmail.com",
   },
-  hobbies: ["travel", "photography", "coffee"],
 };

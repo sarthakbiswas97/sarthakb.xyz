@@ -1,11 +1,8 @@
 export type Project = {
   id: number;
   name: string;
-  collabs: string[];
   type: string;
   date: string;
-  hidePreview?: boolean;
-  featured?: boolean;
   description?: string;
   content?: string;
   contentSections?: {
@@ -34,9 +31,7 @@ export const projects: Project[] = [
     id: 4,
     name: "llm stock trader, fine-tuning & rl alignment",
     date: "april, 2026",
-    collabs: [],
     type: "ml/fine-tuning",
-    featured: true,
     description:
       "15 fine-tuning experiments (sft to grpo) on deepseek 7b with lora r=16. score improved from 0.300 to 0.537 (+79%). diagnosed 3 training failures: hold collapse, reward hacking, kl catastrophe.",
     contentSections: [
@@ -113,9 +108,7 @@ export const projects: Project[] = [
     id: 1,
     name: "stock trader rl environment",
     date: "april, 2026",
-    collabs: [],
     type: "rl/ml",
-    featured: true,
     description:
       "openenv-compliant reinforcement learning environment for evaluating llm trading agents on indian equity markets. meta pytorch openenv hackathon finalist (top 800 out of 32,000+ teams).",
     contentSections: [
@@ -210,9 +203,7 @@ export const projects: Project[] = [
     id: 2,
     name: "eta prediction engine",
     date: "may, 2026",
-    collabs: [],
     type: "ml/deep learning",
-    featured: true,
     description:
       "3-model ensemble (neural net + lightgbm + ft-transformer) for eta prediction. trained on 37m trips, achieves 253s mae — 28% better than xgboost baseline, inference under 4ms on cpu.",
     contentSections: [
@@ -309,9 +300,7 @@ export const projects: Project[] = [
     id: 3,
     name: "autonomous trader agent",
     date: "march, 2026",
-    collabs: [],
     type: "ml/quant",
-    featured: true,
     description:
       "autonomous trading system for indian equity markets using cross-sectional reversal scoring on nifty stocks. backtested 8.6% cagr with 60% win rate over 5.4 years.",
     contentSections: [
@@ -407,9 +396,7 @@ export const projects: Project[] = [
     id: 5,
     name: "rag system",
     date: "may, 2026",
-    collabs: [],
     type: "ml/nlp",
-    featured: true,
     description:
       "production rag system with zero-hallucination verification pipeline. nli entailment checking, hybrid search (vector + bm25 + cross-encoder reranking), multi-tenant architecture, and abstention decider.",
     contentSections: [

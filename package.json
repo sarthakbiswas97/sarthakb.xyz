@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/sarthakbiswas97/sarthakb.xyz.git"
   },
-  "packageManager": "bun@1.2.2",
+  "packageManager": "bun@1.4.0",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
