@@ -2,11 +2,19 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/siteConfig";
 import { getAllPostsMeta } from "@/lib/blog";
 import { projects } from "@/data/projects";
+import { work } from "@/data/work";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteConfig.url;
 
-  const blogPosts = getAllPostsMeta().map((post) => ({
+  const posts = getAllPostsMeta();
+  const workSlugs = new Set(work.map((item) => item.slug));
+  const latestPost = posts[0];
+  const latestWorkPost = posts.find((post) => workSlugs.has(post.id));
+  const latestPostDate = latestPost ? new Date(latestPost.date) : undefined;
+  const latestWorkDate = latestWorkPost ? new Date(latestWorkPost.date) : undefined;
+
+  const blogPosts = posts.map((post) => ({
     url: `${baseUrl}/blog/${post.id}`,
     lastModified: new Date(post.date),
     changeFrequency: "monthly" as const,
@@ -15,7 +23,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const projectPages = projects.map((project) => ({
     url: `${baseUrl}/projects/${project.id}`,
-    lastModified: new Date(),
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
@@ -23,25 +30,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: latestPostDate,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${baseUrl}/work`,
-      lastModified: new Date(),
+      lastModified: latestWorkDate,
       changeFrequency: "monthly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/writes`,
-      lastModified: new Date(),
+      lastModified: latestPostDate,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${baseUrl}/projects`,
-      lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,
     },
@@ -49,7 +55,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ? [
           {
             url: `${baseUrl}/gallery`,
-            lastModified: new Date(),
             changeFrequency: "weekly" as const,
             priority: 0.6,
           },

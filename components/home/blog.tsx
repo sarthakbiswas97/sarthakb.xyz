@@ -19,22 +19,21 @@ export default function HomeBlog({ posts }: { posts: BlogPostMeta[] }) {
 
       <div className="flex flex-col gap-8">
         {posts.map((post) => (
-          <div key={post.id}>
-            <a
-              href={`/blog/${post.id}`}
-              className="group border-b-[0.5px] border-foreground/20 pb-8 last:border-0"
-            >
-              <div className="flex flex-col gap-2">
-                <div className="flex items-baseline gap-4">
-                  <h3 className="text-2xl font-medium group-hover:underline">
-                    {post.title}
-                  </h3>
-                  <span className="text-sm text-foreground/60">{post.date}</span>
-                </div>
-                <p className="text-lg font-light">{post.excerpt}</p>
+          <Link
+            key={post.id}
+            href={`/blog/${post.id}`}
+            className="group border-b-[0.5px] border-foreground/20 pb-8 last:border-0 last:pb-0"
+          >
+            <div className="flex flex-col gap-2">
+              <div className="flex items-baseline gap-4">
+                <h3 className="text-2xl font-medium group-hover:underline">
+                  {post.title}
+                </h3>
+                <span className="text-sm text-foreground/70">{post.date}</span>
               </div>
-            </a>
-          </div>
+              <p className="text-lg font-light">{post.excerpt}</p>
+            </div>
+          </Link>
         ))}
       </div>
     </section>

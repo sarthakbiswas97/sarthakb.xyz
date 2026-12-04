@@ -38,6 +38,12 @@ interface VideoPlayerProps {
   poster?: string;
 }
 
+function muteVideo(video: HTMLVideoElement) {
+  video.defaultMuted = true;
+  video.muted = true;
+  video.volume = 0;
+}
+
 export default function VideoPlayer({
   item,
   onActivate,
@@ -52,33 +58,17 @@ export default function VideoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iconTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isMuted = true;
-
-  const syncMute = useCallback((video: HTMLVideoElement) => {
-    video.defaultMuted = isMuted;
-    video.muted = isMuted;
-    if (isMuted) {
-      video.volume = 0;
-    }
-  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-
-    syncMute(video);
-  }, [syncMute]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    syncMute(video);
+    muteVideo(video);
 
     video
       .play()
       .then(() => setIsPlaying(true))
       .catch(() => {});
-  }, [syncMute]);
+  }, []);
 
   useEffect(() => {
     if (!observeVisibility) return;
@@ -91,7 +81,7 @@ export default function VideoPlayer({
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            syncMute(video);
+            muteVideo(video);
             video
               .play()
               .then(() => setIsPlaying(true))
@@ -108,7 +98,7 @@ export default function VideoPlayer({
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, [observeVisibility, syncMute]);
+  }, [observeVisibility]);
 
   const showIcon = useCallback((state: "play" | "pause") => {
     if (iconTimeoutRef.current) {
@@ -136,7 +126,7 @@ export default function VideoPlayer({
     if (!video) return;
 
     if (video.paused) {
-      syncMute(video);
+      muteVideo(video);
       video
         .play()
         .then(() => {
@@ -149,7 +139,7 @@ export default function VideoPlayer({
       setIsPlaying(false);
       showIcon("play");
     }
-  }, [onActivate, syncMute, showIcon]);
+  }, [onActivate, showIcon]);
 
   return (
     <div
@@ -162,7 +152,7 @@ export default function VideoPlayer({
         src={item.src}
         poster={poster}
         loop
-        muted={isMuted}
+        muted
         autoPlay
         playsInline
         preload="metadata"

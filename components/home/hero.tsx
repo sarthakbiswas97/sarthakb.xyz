@@ -9,7 +9,7 @@ export default function Hero() {
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <div className="relative w-fit">
-            <h2 className="text-6xl md:text-8xl font-instrument-serif">{user.name}</h2>
+            <h1 className="text-6xl md:text-8xl font-instrument-serif">{user.name}</h1>
             <span
               className={cn(
                 "hidden md:flex items-center gap-1.5 absolute -right-16 top-[50%] -translate-y-[50%] rotate-90 text-xs whitespace-nowrap",

@@ -135,3 +135,16 @@
     @apply border-b border-foreground/15;
 }
 
+.prose table {
+    display: block;
+    overflow-x: auto;
+}
+
+.post-image-dark,
+.dark .post-image-light {
+    display: none;
+}
+
+.dark .post-image-dark {
+    display: inline;
+}

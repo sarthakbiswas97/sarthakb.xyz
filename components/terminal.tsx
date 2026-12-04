@@ -13,7 +13,6 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useConsoleVisibleStore } from "@/store/console";
-import { redirect } from "next/navigation";
 import { useTheme } from "next-themes";
 
 type Theme = {
@@ -110,8 +109,35 @@ const themes: Record<string, Theme> = {
   },
 };
 
+const COMMANDS = [
+  { usage: "theme list", description: "List available themes" },
+  { usage: "theme set", description: "Set the theme" },
+  { usage: "music play", description: "Play music" },
+  { usage: "music stop", description: "Stop music" },
+  { usage: "music volume", description: "Set music volume [0-10]" },
+  { usage: "close", description: "Closes the terminal" },
+  { usage: "exit", description: "Closes the terminal" },
+  { usage: "clear", description: "Clears the terminal" },
+  { usage: "history", description: "List the commands in this terminal's history file" },
+  { usage: "help", description: "Lists the commands available for you to use" },
+  { usage: "fullscreen", description: "Toggle fullscreen mode" },
+  { usage: "minimize", description: "Minimize the terminal" },
+] as const;
+
+const COMMAND_NAMES = [...new Set(COMMANDS.map(({ usage }) => usage.split(" ")[0]))];
+
+const HELP_TEXT = [
+  "Usage: <subcommand> ...",
+  "",
+  "   The CLI",
+  "",
+  "Subcommands:",
+  "",
+  ...COMMANDS.map(({ usage, description }) => `   ${usage.padEnd(13)}: ${description}`),
+];
+
 export default function Terminal() {
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const [input, setInput] = useState("");
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [outputHistory, setOutputHistory] = useState<
@@ -119,9 +145,9 @@ export default function Terminal() {
   >([]);
   const [cursorPosition, setCursorPosition] = useState(0);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [currentTheme, setCurrentTheme] = useState<Theme>(
-    theme === "dark" ? themes["night-owl"] : themes["paper"]
-  );
+  const [chosenThemeName, setChosenThemeName] = useState<string | null>(null);
+  const currentTheme =
+    themes[chosenThemeName ?? (resolvedTheme === "dark" ? "night-owl" : "default")];
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(5);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -170,10 +196,6 @@ export default function Terminal() {
     }
   };
 
-  const handleRedirectGallery = () => {
-    redirect("/gallery");
-  };
-
   const executeCommand = (cmd: string) => {
     const parts = cmd.trim().split(" ");
     const command = parts[0];
@@ -191,36 +213,12 @@ export default function Terminal() {
         break;
 
       case "help":
-        output = [
-          "Usage: <subcommand> ...",
-          "",
-          "   The CLI",
-          "",
-          "Subcommands:",
-          "",
-          "   gallery      : See my gallery.",
-          "   theme list   : List available themes",
-          "   theme set    : Set the theme",
-          "   music play   : Play music",
-          "   music stop   : Stop music",
-          "   music volume : Set music volume [0-10]",
-          "   close        : Closes the terminal",
-          "   clear        : Clears the terminal",
-          "   history      : List the commands in this terminal's history file",
-          "   help         : Lists the commands available for you to use",
-          "   fullscreen   : Toggle fullscreen mode",
-          "   minimize     : Minimize the terminal",
-        ];
+        output = [...HELP_TEXT];
         break;
 
       case "exit":
         setInput("");
         setIsVisible(false);
-        break;
-
-      case "gallery":
-        setInput("");
-        handleRedirectGallery();
         break;
 
       case "theme":
@@ -229,7 +227,7 @@ export default function Terminal() {
         } else if (subCommand === "set" && args[0]) {
           const themeName = args[0];
           if (themes[themeName]) {
-            setCurrentTheme(themes[themeName]);
+            setChosenThemeName(themeName);
             output = [`Theme set to ${themeName}`];
           } else {
             output = [`Error: Theme '${themeName}' not found`];
@@ -253,7 +251,6 @@ export default function Terminal() {
         } else if (subCommand === "stop") {
           setIsPlaying(false);
           if (audioRef.current) {
-            audioRef.current.pause();
             audioRef.current.currentTime = 0;
           }
           output = ["Music stopped"];
@@ -348,20 +345,10 @@ export default function Terminal() {
     } else if (e.key === "Tab") {
       e.preventDefault();
 
-      const commands = [
-        "help",
-        "clear",
-        "theme",
-        "music",
-        "close",
-        "history",
-        "fullscreen",
-        "minimize",
-      ];
       const currentInput = input.trim().split(" ")[0];
 
       if (currentInput) {
-        const matches = commands.filter((cmd) => cmd.startsWith(currentInput));
+        const matches = COMMAND_NAMES.filter((cmd) => cmd.startsWith(currentInput));
 
         if (matches.length === 1) {
           setInput(
@@ -544,15 +531,15 @@ export default function Terminal() {
   }, [outputHistory]);
 
   useEffect(() => {
-    if (isPlaying && audioRef.current) {
-      audioRef.current.volume = volume / 10;
-      audioRef.current.play().catch(() => {});
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying) {
+      audio.volume = volume / 10;
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
     }
   }, [isPlaying, volume]);
-
-  useEffect(() => {
-    setCurrentTheme(theme === "dark" ? themes["night-owl"] : themes["default"]);
-  }, [theme]);
 
   if (!isVisible) {
     return null;
@@ -627,6 +614,7 @@ export default function Terminal() {
             {isPlaying && (
               <button
                 onClick={() => setIsPlaying(false)}
+                aria-label="pause music"
                 className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10"
               >
                 <Volume2 size={14} className={currentTheme.text} />

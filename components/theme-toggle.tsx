@@ -2,30 +2,20 @@
 
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
-  const { theme, setTheme } = useTheme();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return null;
-  }
+  const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <div
-      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-      className="cursor-pointer"
+    <button
+      type="button"
+      aria-label="toggle theme"
+      title="toggle theme"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      className="cursor-pointer flex items-center"
     >
-      {theme === "light" ? (
-        <MoonIcon className="hover:fill-foreground" size={18} />
-      ) : (
-        <SunIcon className="hover:fill-foreground" size={18} />
-      )}
-    </div>
+      <MoonIcon className="hover:fill-foreground dark:hidden" size={18} aria-hidden="true" />
+      <SunIcon className="hover:fill-foreground hidden dark:block" size={18} aria-hidden="true" />
+    </button>
   );
 }

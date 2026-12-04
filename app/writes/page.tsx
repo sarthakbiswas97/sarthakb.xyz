@@ -1,13 +1,14 @@
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { getAllPostsMeta } from "@/lib/blog";
-import { Metadata } from "next";
+import { pageMetadata } from "@/config/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Writes",
-  description: "Writing by Sarthak Biswas.",
-  alternates: { canonical: "/writes" },
-};
+  description:
+    "Write-ups by Sarthak Biswas on post-training small open models, evals, inference and applied ML projects: data, training runs, results and what broke.",
+  path: "/writes",
+});
 
 export default function WritesPage() {
   const posts = getAllPostsMeta();
@@ -18,7 +19,7 @@ export default function WritesPage() {
         <div className="flex items-center gap-2 text-sm">
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </div>
@@ -44,12 +45,12 @@ export default function WritesPage() {
                 />
               </div>
               <div className="flex items-center gap-4">
-                <time className="text-sm text-foreground/50">{post.date}</time>
+                <time className="text-sm text-foreground/70">{post.date}</time>
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="text-xs px-2 py-0.5 border-[0.5px] border-foreground/30 text-foreground/50"
+                      className="text-xs px-2 py-0.5 border-[0.5px] border-foreground/30 text-foreground/70"
                     >
                       #{tag}
                     </span>
@@ -71,7 +72,7 @@ export default function WritesPage() {
         >
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </Link>

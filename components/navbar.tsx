@@ -9,10 +9,20 @@ import { Github, Linkedin, Twitter } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { AnimatePresence, motion } from "framer-motion";
 
-const NavItem = ({ label, link }: { label: string; link: string }) => {
-  const isExternal = !link.startsWith("/");
-  const Component = isExternal ? "a" : Link;
-  const props = isExternal ? { href: link, target: "_blank" } : { href: link };
+type NavItemEntry = {
+  label: string;
+  link: string;
+  opensInNewTab?: boolean;
+  icon?: ComponentType<{ size?: number; className?: string }>;
+  textIcon?: string;
+};
+
+const NavItem = ({ label, link, opensInNewTab }: NavItemEntry) => {
+  const isNewTab = opensInNewTab || !link.startsWith("/");
+  const Component = isNewTab ? "a" : Link;
+  const props = isNewTab
+    ? { href: link, target: "_blank", rel: "noopener noreferrer" }
+    : { href: link };
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -39,24 +49,15 @@ const NavItem = ({ label, link }: { label: string; link: string }) => {
   );
 };
 
-type NavItemEntry = {
-  label: string;
-  link: string;
-  icon?: ComponentType<{ size?: number; className?: string }>;
-  textIcon?: string;
-};
-
-export default function Navbar() {
+export default function Navbar({ isGalleryEnabled }: { isGalleryEnabled: boolean }) {
   const { isVisible, setIsVisible } = useConsoleVisibleStore();
 
   const navItems: NavItemEntry[] = [
     { label: "home", link: "/" },
-    ...(process.env.GALLERY_JSON_ENDPOINT
-      ? [{ label: "gallery", link: "/gallery" }]
-      : []),
+    ...(isGalleryEnabled ? [{ label: "gallery", link: "/gallery" }] : []),
     { label: "work", link: "/work" },
     { label: "writes", link: "/writes" },
-    { label: "resume", link: "/resume/resume.pdf" },
+    { label: "resume", link: "/resume/resume.pdf", opensInNewTab: true },
     { label: "linkedin", link: user.socials.linkedin, icon: Linkedin },
     { label: "twitter", link: user.socials.twitter, icon: Twitter },
     { label: "github", link: user.socials.github, icon: Github },

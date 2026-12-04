@@ -1,13 +1,21 @@
 import { user } from "@/data/general";
 import { Metadata } from "next";
 
+/**
+ * Proper-case names for structured data and search snippets. The site copy itself stays lowercase.
+ */
+const currentPosition = {
+  jobTitle: "Applied AI Engineer",
+  employer: { name: "Libra AI", url: "https://trylibra.ai/" },
+};
+
 export const siteConfig = {
   name: user.name,
   title: user.name + " - " + user.role,
-  description:
-    "Applied AI Engineer at Libra AI. I post-train small open models (LoRA, DPO, GRPO), build blind, pre-registered evals, serve models efficiently (vLLM, FP8), and design RAG and agent-memory systems.",
+  description: `${currentPosition.jobTitle} at ${currentPosition.employer.name}. I post-train small open models (LoRA, DPO, GRPO), build blind, pre-registered evals, serve models efficiently (vLLM, FP8), and design RAG and agent-memory systems.`,
   url: "https://sarthakb.xyz",
   ogImage: "/og.png",
+  currentPosition,
   links: {
     twitter: "https://x.com/sarthak_bisws",
     huggingface: "https://huggingface.co/sarthakbiswas",
@@ -46,6 +54,60 @@ export const siteConfig = {
   ],
 };
 
+const DEFAULT_OG_IMAGE = {
+  url: siteConfig.ogImage,
+  width: 1200,
+  height: 630,
+  alt: `${siteConfig.name} - ${siteConfig.description}`,
+};
+
+type PageMetadataInput = {
+  title: string;
+  description: string;
+  path: string;
+  image?: { url: string; alt: string };
+  article?: { publishedTime: string; tags: string[] };
+};
+
+/**
+ * Next merges `openGraph` and `twitter` shallowly, so every page that sets its own title
+ * must also restate the url, image and site name, or previews fall back to the home card.
+ */
+export function pageMetadata({ title, description, path, image, article }: PageMetadataInput): Metadata {
+  const ogImage = image ? { ...image, width: 1200, height: 630 } : DEFAULT_OG_IMAGE;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title,
+      description,
+      url: new URL(path, siteConfig.url).toString(),
+      siteName: siteConfig.name,
+      locale: "en_US",
+      images: [ogImage],
+      ...(article
+        ? { type: "article", publishedTime: article.publishedTime, tags: article.tags }
+        : { type: "website" }),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      site: siteConfig.creator,
+      creator: siteConfig.creator,
+      images: [ogImage.url],
+    },
+  };
+}
+
+/**
+ * Serialises JSON-LD for a script tag; `<` is escaped so content cannot close the tag.
+ */
+export function toJsonLdHtml(jsonLd: object): string {
+  return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+}
+
 export const siteMetadata: Metadata = {
   title: {
     default: siteConfig.title,
@@ -66,12 +128,7 @@ export const siteMetadata: Metadata = {
     },
     description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [{
-      url: siteConfig.ogImage,
-      width: 1200,
-      height: 630,
-      alt: `${siteConfig.name} - ${siteConfig.description}`,
-    }],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
@@ -80,8 +137,8 @@ export const siteMetadata: Metadata = {
       template: `%s | ${siteConfig.name}`,
     },
     description: siteConfig.description,
-    site: "@sarthak_bisws",
-    creator: "@sarthak_bisws",
+    site: siteConfig.creator,
+    creator: siteConfig.creator,
     images: [siteConfig.ogImage],
   },
   robots: {

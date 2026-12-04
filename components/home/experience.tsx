@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useId } from "react";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { experiences } from "@/data/experience";
@@ -13,6 +13,7 @@ function RoleDetails({
   const [isOpen, setIsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
+  const panelId = useId();
 
   useEffect(() => {
     if (contentRef.current) {
@@ -23,7 +24,10 @@ function RoleDetails({
   return (
     <div className="flex flex-col gap-3">
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-controls={panelId}
         className="flex items-center gap-2 text-sm hover:underline cursor-pointer w-fit"
       >
         <span>{isOpen ? "show less" : "read more"}</span>
@@ -36,6 +40,8 @@ function RoleDetails({
       </button>
 
       <div
+        id={panelId}
+        inert={!isOpen}
         className="overflow-hidden transition-all duration-500 ease-in-out"
         style={{ maxHeight: isOpen ? `${height}px` : "0px", opacity: isOpen ? 1 : 0 }}
       >
@@ -47,7 +53,11 @@ function RoleDetails({
                 {detail.description}
               </p>
               {detail.href && (
-                <Link href={detail.href} className="text-sm w-fit hover:underline">
+                <Link
+                  href={detail.href}
+                  aria-label={`read the write-up: ${detail.title}`}
+                  className="text-sm w-fit hover:underline"
+                >
                   read the write-up →
                 </Link>
               )}
@@ -61,7 +71,7 @@ function RoleDetails({
 
 export default function Experience() {
   return (
-    <section className="container p-4 flex flex-col gap-10 my-10">
+    <section id="experience" className="container p-4 flex flex-col gap-10 my-10">
       <div>
         <Link href={"/#experience"}>
           <h2 className="text-6xl flex gap-2 items-end group">
@@ -84,13 +94,18 @@ export default function Experience() {
             >
               <div className="flex flex-col gap-6">
                 <div className="flex items-center gap-2">
-                  <a
-                    href={exp.website}
-                    target="_blank"
-                    className="text-3xl font-semibold hover:underline"
-                  >
-                    {exp.company}
-                  </a>
+                  {exp.website ? (
+                    <a
+                      href={exp.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-3xl font-semibold hover:underline"
+                    >
+                      {exp.company}
+                    </a>
+                  ) : (
+                    <span className="text-3xl font-semibold">{exp.company}</span>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-8">

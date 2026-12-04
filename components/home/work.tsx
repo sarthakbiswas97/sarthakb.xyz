@@ -15,13 +15,13 @@ export default function HomeWork() {
             />
           </h2>
         </Link>
-        <p className="mt-3 text-sm text-foreground/60">
+        <p className="mt-3 text-sm text-foreground/70">
           models i post-trained at libra ai, written up in depth
         </p>
       </div>
 
       <div className="hidden md:block">
-        <div className="table-border-header grid grid-cols-[1fr_2fr_1.2fr_auto] p-1 text-xs text-foreground/50">
+        <div className="table-border-header grid grid-cols-[1fr_2fr_1.2fr_auto] p-1 text-xs text-foreground/70">
           <div>/ PERIOD</div>
           <div>/ WORK</div>
           <div>/ RESULT</div>
@@ -51,8 +51,8 @@ export default function HomeWork() {
           <Link key={item.slug} href={`/blog/${item.slug}`} className="table-border py-3">
             <div className="text-sm font-medium">{item.title}</div>
             <div className="flex items-baseline justify-between gap-4 mt-1">
-              <span className="text-xs text-foreground/60">{item.result}</span>
-              <span className="text-xs text-foreground/50 shrink-0">{item.period}</span>
+              <span className="text-xs text-foreground/80">{item.result}</span>
+              <span className="text-xs text-foreground/70 shrink-0">{item.period}</span>
             </div>
           </Link>
         ))}

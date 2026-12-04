@@ -2,13 +2,14 @@ import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { projects } from "@/data/projects";
 import Button from "@/components/ui/button";
-import { Metadata } from "next";
+import { pageMetadata } from "@/config/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Projects",
-  description: "All projects by Sarthak Biswas.",
-  alternates: { canonical: "/projects" },
-};
+  description:
+    "Personal projects by Sarthak Biswas: an LLM stock trader fine-tuned with SFT and GRPO, a trading RL environment, an ETA prediction engine, an autonomous trader agent and a RAG system.",
+  path: "/projects",
+});
 
 export default function ProjectsPage() {
   return (
@@ -17,7 +18,7 @@ export default function ProjectsPage() {
         <div className="flex items-center gap-2 text-sm">
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </div>
@@ -171,7 +172,7 @@ export default function ProjectsPage() {
         >
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </Link>

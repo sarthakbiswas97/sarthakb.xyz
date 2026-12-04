@@ -1,14 +1,14 @@
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
-import { Metadata } from "next";
 import { work } from "@/data/work";
+import { pageMetadata } from "@/config/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Selected work",
   description:
     "Models Sarthak Biswas post-trained at Libra AI: an agentic LLM, a document note-taking model, an NLI encoder classifier and a slide-design model.",
-  alternates: { canonical: "/work" },
-};
+  path: "/work",
+});
 
 export default function WorkPage() {
   return (
@@ -17,7 +17,7 @@ export default function WorkPage() {
         <div className="flex items-center gap-2 text-sm">
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </div>
@@ -46,7 +46,7 @@ export default function WorkPage() {
                   className="shrink-0 group-hover:rotate-45 transition-transform duration-300 hidden md:block"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/50">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/70">
                 <span>{item.period}</span>
                 <span className="text-xs px-2 py-0.5 border-[0.5px] border-foreground/30">
                   {item.area}
@@ -65,7 +65,7 @@ export default function WorkPage() {
         <Link href="/" className="inline-flex items-center gap-2 group text-lg">
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </Link>

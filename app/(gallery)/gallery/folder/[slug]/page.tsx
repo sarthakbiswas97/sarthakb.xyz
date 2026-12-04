@@ -70,9 +70,9 @@ export default async function FolderPage({ params }: FolderPageProps) {
         >
           ← back to gallery
         </Link>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
           {folder.name}
-        </h2>
+        </h1>
         <p className="text-gray-600 mt-1 sm:mt-2 text-sm sm:text-base">
           {folder.items.length} items
         </p>

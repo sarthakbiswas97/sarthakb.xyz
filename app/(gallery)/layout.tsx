@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const ogImage = firstSrc ? toOgImage(firstSrc) : null;
   const description =
     "a collection of my personal photos and videos from various adventures.";
-  const title = `gallery | ${siteConfig.name}`;
+  const title = "gallery";
 
   return {
     ...siteMetadata,

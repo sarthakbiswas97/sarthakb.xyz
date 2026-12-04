@@ -1,9 +1,12 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { projects } from "@/data/projects";
 import { Metadata } from "next";
+import { pageMetadata } from "@/config/siteConfig";
 import Button from "@/components/ui/button";
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return projects.map((project) => ({ id: String(project.id) }));
@@ -18,28 +21,13 @@ export async function generateMetadata({
 
   const project = projects.find((project) => project.id === id);
 
-  if (!project)
-    return {
-      title: "Project Not Found",
-      description: "The requested project could not be found.",
-    };
+  if (!project) notFound();
 
-  return {
+  return pageMetadata({
     title: project.name,
-    description: project.description,
-    alternates: { canonical: `/projects/${id}` },
-    openGraph: {
-      title: project.name,
-      description: project.description,
-      type: "article",
-      tags: project.technologies,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: project.name,
-      description: project.description,
-    },
-  };
+    description: project.description ?? project.name,
+    path: `/projects/${id}`,
+  });
 }
 
 export default async function ProjectPage({
@@ -51,7 +39,7 @@ export default async function ProjectPage({
 
   const project = projects.find((project) => project.id === id);
 
-  if (!project) redirect("/");
+  if (!project) notFound();
 
   return (
     <section className="container p-4 my-10 md:my-16 lg:my-20">
@@ -59,7 +47,7 @@ export default async function ProjectPage({
         <div className="flex items-center gap-2 text-sm">
           <ArrowUp
             size={20}
-            className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+            className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
           />
           <span className="group-hover:underline">back to home</span>
         </div>
@@ -201,7 +189,7 @@ export default async function ProjectPage({
           >
             <ArrowUp
               size={20}
-              className="rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
+              className="-rotate-90 group-hover:-translate-x-1 transition-transform duration-300"
             />
             <span className="group-hover:underline">back to projects</span>
           </Link>
