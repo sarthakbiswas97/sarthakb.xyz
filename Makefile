@@ -1,4 +1,4 @@
-.PHONY: install dev build start lint
+.PHONY: install fast build start lint
 
 install:
 	bun install

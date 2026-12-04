@@ -5,20 +5,19 @@ Next.js + Tailwind, MIT licensed — see LICENSE.
 
 ## Features
 
-- Responsive Design: Fully responsive layout that looks great on desktop, tablet, and mobile.
-- Smooth Animations: Powered by Framer Motion for a premium user experience.
-- Dark Mode: Built-in theme switching with next-themes.
-- Blog & Projects: Dynamic routing for blog posts and project showcases.
+- Responsive layout for desktop and mobile.
+- Dark mode with next-themes; post charts have a dark variant.
+- Blog posts from Markdown in content/blog/, plus project pages.
 - Gallery: optional photo gallery, enabled when GALLERY_JSON_ENDPOINT is set.
 - Console: hidden terminal easter egg (press "console"), with themes.
 - Analytics & SEO: PostHog, Vercel Analytics, JSON-LD, sitemap, /llms.txt.
-- Tech Stack: Next.js 16 (App Router), Tailwind CSS 4, TypeScript, Zustand, and Radix UI.
 
 ## Tech Stack
 
 - Framework: [Next.js](https://nextjs.org/)
 - Package Manager: [Bun](https://bun.sh/)
 - Styling: [Tailwind CSS](https://tailwindcss.com/)
+- Language: TypeScript
 - Animations: [Framer Motion](https://www.framer.com/motion/)
 - State Management: [Zustand](https://github.com/pmndrs/zustand)
 - Icons: [Lucide React](https://lucide.dev/)
@@ -44,11 +43,9 @@ bun install
 
 ### 3. Set up environment variables
 
-Create a .env.local file in the root directory and add the following:
-
-```env
-GALLERY_JSON_ENDPOINT=your_gallery_endpoint_url
-```
+Copy `.env.example` to `.env.local` and fill in what you need. Every variable is optional:
+the gallery, PostHog, Search Console verification, and the Cloudinary keys used by
+`scripts/cloudinary-folder-urls.ts`.
 
 ### 4. Run the development server
 
@@ -66,12 +63,21 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### 5. Check before committing
+
+```bash
+make lint      # or: bun run lint
+bunx tsc --noEmit
+```
+
+The husky pre-commit hook runs both.
+
 ## Customization
 
 Most of the personal information is centralized in the data/ and config/ directories for easy updates.
 
 ### Personal Info
-Update data/general.ts with your name, role, socials, and hobbies.
+Update data/general.ts with your name, role and socials.
 
 ### Projects, Experience & Work
 - Edit data/projects.ts to showcase your projects.
@@ -85,7 +91,7 @@ Update config/siteConfig.ts for SEO metadata, URL, and OpenGraph settings.
 
 ### Images
 - `bun scripts/generate-og-images.ts` creates the site and blog preview images.
-- `bun scripts/generate-post-charts.ts` renders the charts used in blog posts.
+- `bun scripts/generate-post-charts.ts` renders the charts used in blog posts, each with a `-dark.png` variant.
 
 ## Project Structure
 
