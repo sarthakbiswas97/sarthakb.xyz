@@ -7,8 +7,60 @@ import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import rehypeStringify from "rehype-stringify";
 import rehypePrettyCode from "rehype-pretty-code";
+import sharp from "sharp";
+import type { Element, Root } from "hast";
 
 const contentDir = path.join(process.cwd(), "content/blog");
+const publicDir = path.join(process.cwd(), "public");
+
+type ImageInParent = { parent: Root | Element; image: Element };
+
+function collectImages(node: Root | Element, found: ImageInParent[]) {
+  for (const child of node.children) {
+    if (child.type !== "element") continue;
+    if (child.tagName === "img") found.push({ parent: node, image: child });
+    else collectImages(child, found);
+  }
+}
+
+function localImagePath(src: string): string | null {
+  if (!src.startsWith("/")) return null;
+  const file = path.join(publicDir, src);
+  return file.startsWith(publicDir + path.sep) && fs.existsSync(file) ? file : null;
+}
+
+/**
+ * Gives local post images their intrinsic size (no layout shift), lazy loading, and a dark-mode
+ * twin when `<name>-dark.png` exists. Both twins are rendered; globals.css shows the one that
+ * matches the site's theme class.
+ */
+function rehypePostImages() {
+  return async (tree: Root) => {
+    const found: ImageInParent[] = [];
+    collectImages(tree, found);
+
+    for (const { parent, image } of found) {
+      const src = String(image.properties.src ?? "");
+      image.properties.loading = "lazy";
+      image.properties.decoding = "async";
+
+      const file = localImagePath(src);
+      if (!file) continue;
+      const { width, height } = await sharp(file).metadata();
+      image.properties.width = width;
+      image.properties.height = height;
+
+      const darkSrc = src.replace(/\.png$/, "-dark.png");
+      if (darkSrc === src || !localImagePath(darkSrc)) continue;
+      image.properties.className = ["post-image-light"];
+      const darkImage: Element = {
+        ...image,
+        properties: { ...image.properties, src: darkSrc, className: ["post-image-dark"] },
+      };
+      parent.children.splice(parent.children.indexOf(image) + 1, 0, darkImage);
+    }
+  };
+}
 
 export interface BlogPostMeta {
   id: string;
@@ -59,6 +111,7 @@ export async function getPostById(id: string): Promise<BlogPost | null> {
     .use(remarkGfm)
     .use(remarkRehype)
     .use(rehypePrettyCode, { theme: "github-light" })
+    .use(rehypePostImages)
     .use(rehypeStringify)
     .process(content);
 
