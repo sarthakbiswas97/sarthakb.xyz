@@ -2,8 +2,16 @@ import type { Metadata } from "next";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 
+/**
+ * Next adds its own noindex robots tag to this page, so the site-wide robots, Open Graph and
+ * Twitter tags are cleared rather than inherited: they describe the home page and say "index".
+ */
 export const metadata: Metadata = {
   title: "Not found",
+  description: "This page does not exist, or it has moved.",
+  robots: null,
+  openGraph: null,
+  twitter: null,
 };
 
 export default function NotFound() {

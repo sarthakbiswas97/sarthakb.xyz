@@ -26,10 +26,12 @@ export default function HomeBlog({ posts }: { posts: BlogPostMeta[] }) {
           >
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline gap-4">
-                <h3 className="text-2xl font-medium group-hover:underline">
+                <h3 className="min-w-0 text-2xl font-medium group-hover:underline">
                   {post.title}
                 </h3>
-                <span className="text-sm text-foreground/70">{post.date}</span>
+                <time className="shrink-0 whitespace-nowrap text-sm text-foreground/70">
+                  {post.date}
+                </time>
               </div>
               <p className="text-lg font-light">{post.excerpt}</p>
             </div>

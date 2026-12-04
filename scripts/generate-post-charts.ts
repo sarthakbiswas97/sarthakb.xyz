@@ -7,15 +7,31 @@ import sharp from "sharp";
 
 const OUT_DIR = path.join(process.cwd(), "public/blog");
 const FONT = "Helvetica, Arial, sans-serif";
+
+// The PNGs are 1000 px wide but render about 360 CSS px wide on a phone, so every size below
+// is roughly three times the size it should read at.
 const WIDTH = 1000;
-const PLOT_HEIGHT = 300;
-const LEFT = 90;
-const RIGHT = 40;
-const TITLE_X = 40;
+const MARGIN = 40;
+const LABEL_COLUMN_WIDTH = 380;
+const BARS_LEFT = MARGIN + LABEL_COLUMN_WIDTH + 24;
+const VALUE_TEXT_SPACE = 100;
+const BARS_RIGHT = WIDTH - MARGIN - VALUE_TEXT_SPACE;
+const BAR_THICKNESS = 48;
+const ROW_GAP = 36;
+const TICK_STEPS = 5;
+
+const FONT_SIZE = {
+  title: 46,
+  subtitle: 30,
+  label: 34,
+  sublabel: 30,
+  value: 34,
+  tick: 30,
+};
 
 // Rough Helvetica advance width per character, as a fraction of the font size.
-// Used only to wrap labels, so it errs wide.
-const CHAR_WIDTH_EM = 0.5;
+// Used only to wrap text, so it errs wide.
+const CHAR_WIDTH_EM = 0.55;
 const LINE_HEIGHT = 1.25;
 
 type Tone = "strong" | "mid" | "faint" | "bad";
@@ -103,76 +119,77 @@ function textLines(
   return lines
     .map(
       (line, i) =>
-        `<text x="${x}" y="${y + i * size * LINE_HEIGHT}" text-anchor="${anchor}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(line)}</text>`
+        `<text x="${x}" y="${y + i * lineHeight(size)}" text-anchor="${anchor}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}">${escapeXml(line)}</text>`
     )
     .join("\n");
 }
 
+function lineHeight(size: number): number {
+  return size * LINE_HEIGHT;
+}
+
+/**
+ * Horizontal bars: each row has its label and sublabel on the left, the bar on the right, and
+ * the value at the bar's end. Rows grow with their wrapped labels, so the canvas grows too.
+ */
 function barChart(chart: Chart, palette: Palette): string {
   const { title, subtitle, bars, max, axisLabel, unit = "%" } = chart;
-  const titleSize = 34;
-  const subtitleSize = 22;
-  const tickSize = 19;
-  const valueSize = 26;
-  const isCrowded = bars.length > 4;
-  const labelSize = isCrowded ? 19 : 23;
-  const sublabelSize = isCrowded ? 17 : 20;
+  const textWidth = WIDTH - MARGIN * 2;
+  const titleLines = wrap(title, FONT_SIZE.title, textWidth);
+  const subtitleLines = wrap(subtitle, FONT_SIZE.subtitle, textWidth);
+  const titleY = MARGIN + FONT_SIZE.title;
+  const subtitleY = titleY + titleLines.length * lineHeight(FONT_SIZE.title) + 4;
+  const plotTop = subtitleY + (subtitleLines.length - 1) * lineHeight(FONT_SIZE.subtitle) + 48;
 
-  const textWidth = WIDTH - TITLE_X * 2;
-  const titleLines = wrap(title, titleSize, textWidth);
-  const subtitleLines = wrap(subtitle, subtitleSize, textWidth);
-  const titleY = 56;
-  const subtitleY = titleY + titleLines.length * titleSize * LINE_HEIGHT + 4;
-  const plotTop = subtitleY + subtitleLines.length * subtitleSize * LINE_HEIGHT + valueSize + 24;
+  const barSpan = BARS_RIGHT - BARS_LEFT;
+  let rowTop = plotTop;
+  const rows = bars.map((bar) => {
+    const label = wrap(bar.label, FONT_SIZE.label, LABEL_COLUMN_WIDTH);
+    const sublabel = wrap(bar.sublabel, FONT_SIZE.sublabel, LABEL_COLUMN_WIDTH);
+    const textHeight =
+      label.length * lineHeight(FONT_SIZE.label) + sublabel.length * lineHeight(FONT_SIZE.sublabel);
+    const height = Math.max(textHeight, BAR_THICKNESS);
+    const row = { bar, label, sublabel, top: rowTop, height };
+    rowTop += height + ROW_GAP;
+    return row;
+  });
+  const plotBottom = rowTop - ROW_GAP / 2;
 
-  const plotWidth = WIDTH - LEFT - RIGHT;
-  const slot = plotWidth / bars.length;
-  const barWidth = slot * 0.5;
-  const labelWidth = slot * 0.94;
-  const wrapped = bars.map((bar) => ({
-    label: wrap(bar.label, labelSize, labelWidth),
-    sublabel: wrap(bar.sublabel, sublabelSize, labelWidth),
-  }));
-  const labelLineCount = Math.max(...wrapped.map((w) => w.label.length));
-  const sublabelLineCount = Math.max(...wrapped.map((w) => w.sublabel.length));
-  const plotBottom = plotTop + PLOT_HEIGHT;
-  const labelY = plotBottom + labelSize + 12;
-  const sublabelY = labelY + labelLineCount * labelSize * LINE_HEIGHT;
-  const height = Math.ceil(sublabelY + sublabelLineCount * sublabelSize * LINE_HEIGHT + 24);
+  const tickY = plotBottom + FONT_SIZE.tick + 12;
+  const axisLabelY = tickY + lineHeight(FONT_SIZE.tick) + 12;
+  const height = Math.ceil(axisLabelY + MARGIN);
 
-  const gridLines = [0, 1, 2, 3, 4, 5]
-    .map((step) => {
-      const v = (max / 5) * step;
-      const y = plotBottom - (v / max) * PLOT_HEIGHT;
-      return `<line x1="${LEFT}" y1="${y}" x2="${WIDTH - RIGHT}" y2="${y}" stroke="${palette.grid}"/>
-<text x="${LEFT - 12}" y="${y + 6}" text-anchor="end" font-family="${FONT}" font-size="${tickSize}" fill="${palette.muted}">${v}${unit}</text>`;
-    })
-    .join("\n");
+  const ticks = Array.from({ length: TICK_STEPS + 1 }, (_, step) => {
+    const value = (max / TICK_STEPS) * step;
+    const x = BARS_LEFT + (value / max) * barSpan;
+    return `<line x1="${x}" y1="${plotTop - ROW_GAP / 2}" x2="${x}" y2="${plotBottom}" stroke="${palette.grid}"/>
+<text x="${x}" y="${tickY}" text-anchor="middle" font-family="${FONT}" font-size="${FONT_SIZE.tick}" fill="${palette.muted}">${value}</text>`;
+  }).join("\n");
 
-  const rects = bars
-    .map((bar, i) => {
-      const h = (bar.value / max) * PLOT_HEIGHT;
-      const x = LEFT + i * slot + (slot - barWidth) / 2;
-      const y = plotBottom - h;
-      const cx = x + barWidth / 2;
+  const rowMarks = rows
+    .map(({ bar, label, sublabel, top, height: rowHeight }) => {
+      const barWidth = Math.max((bar.value / max) * barSpan, 3);
+      const barY = top + (rowHeight - BAR_THICKNESS) / 2;
+      const labelY = top + FONT_SIZE.label;
+      const sublabelY = top + label.length * lineHeight(FONT_SIZE.label) + FONT_SIZE.sublabel;
       return [
-        `<rect x="${x}" y="${y}" width="${barWidth}" height="${Math.max(h, 2)}" fill="${palette.bars[bar.tone]}"/>`,
-        `<text x="${cx}" y="${y - 12}" text-anchor="middle" font-family="${FONT}" font-size="${valueSize}" font-weight="700" fill="${palette.text}">${escapeXml(bar.valueText)}</text>`,
-        textLines(wrapped[i].label, { x: cx, y: labelY, size: labelSize, fill: palette.text, anchor: "middle" }),
-        textLines(wrapped[i].sublabel, { x: cx, y: sublabelY, size: sublabelSize, fill: palette.muted, anchor: "middle" }),
+        textLines(label, { x: MARGIN, y: labelY, size: FONT_SIZE.label, fill: palette.text }),
+        textLines(sublabel, { x: MARGIN, y: sublabelY, size: FONT_SIZE.sublabel, fill: palette.muted }),
+        `<rect x="${BARS_LEFT}" y="${barY}" width="${barWidth}" height="${BAR_THICKNESS}" fill="${palette.bars[bar.tone]}"/>`,
+        `<text x="${BARS_LEFT + barWidth + 12}" y="${barY + BAR_THICKNESS / 2 + FONT_SIZE.value * 0.36}" font-family="${FONT}" font-size="${FONT_SIZE.value}" font-weight="700" fill="${palette.text}">${escapeXml(bar.valueText)}</text>`,
       ].join("\n");
     })
     .join("\n");
 
-  const axisY = plotTop + PLOT_HEIGHT / 2;
+  const axisText = unit ? `${axisLabel} (${unit})` : axisLabel;
   return `<svg width="${WIDTH}" height="${height}" xmlns="http://www.w3.org/2000/svg">
 <rect width="100%" height="100%" fill="${palette.background}"/>
-${textLines(titleLines, { x: TITLE_X, y: titleY, size: titleSize, fill: palette.text, weight: "700" })}
-${textLines(subtitleLines, { x: TITLE_X, y: subtitleY, size: subtitleSize, fill: palette.muted })}
-${gridLines}
-<line x1="${LEFT}" y1="${plotBottom}" x2="${WIDTH - RIGHT}" y2="${plotBottom}" stroke="${palette.axis}"/>
-${rects}
-<text x="26" y="${axisY}" font-family="${FONT}" font-size="${tickSize}" fill="${palette.muted}" transform="rotate(-90 26 ${axisY})" text-anchor="middle">${escapeXml(axisLabel)}</text>
+${textLines(titleLines, { x: MARGIN, y: titleY, size: FONT_SIZE.title, fill: palette.text, weight: "700" })}
+${textLines(subtitleLines, { x: MARGIN, y: subtitleY, size: FONT_SIZE.subtitle, fill: palette.muted })}
+${ticks}
+<line x1="${BARS_LEFT}" y1="${plotTop - ROW_GAP / 2}" x2="${BARS_LEFT}" y2="${plotBottom}" stroke="${palette.axis}"/>
+${rowMarks}
+<text x="${(BARS_LEFT + BARS_RIGHT) / 2}" y="${axisLabelY}" text-anchor="middle" font-family="${FONT}" font-size="${FONT_SIZE.tick}" fill="${palette.muted}">${escapeXml(axisText)}</text>
 </svg>`;
 }
 

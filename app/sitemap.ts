@@ -4,6 +4,23 @@ import { getAllPostsMeta } from "@/lib/blog";
 import { projects } from "@/data/projects";
 import { work } from "@/data/work";
 
+const MONTHS = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+] as const;
+
+/**
+ * Project dates are written as "april, 2026"; they mean the first of that month, in UTC.
+ */
+function parseProjectMonth(date: string): Date {
+  const [month, year] = date.split(",").map((part) => part.trim().toLowerCase());
+  const monthIndex = MONTHS.indexOf(month as (typeof MONTHS)[number]);
+  if (monthIndex === -1 || !/^\d{4}$/.test(year ?? "")) {
+    throw new Error(`Project date "${date}" is not in the "month, yyyy" form`);
+  }
+  return new Date(Date.UTC(Number(year), monthIndex, 1));
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteConfig.url;
 
@@ -21,8 +38,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  const projectPages = projects.map((project) => ({
+  const projectDates = projects.map((project) => parseProjectMonth(project.date));
+  const latestProjectDate = new Date(Math.max(...projectDates.map((date) => date.getTime())));
+
+  const projectPages = projects.map((project, index) => ({
     url: `${baseUrl}/projects/${project.id}`,
+    lastModified: projectDates[index],
     changeFrequency: "monthly" as const,
     priority: 0.6,
   }));
@@ -48,6 +69,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/projects`,
+      lastModified: latestProjectDate,
       changeFrequency: "monthly",
       priority: 0.7,
     },

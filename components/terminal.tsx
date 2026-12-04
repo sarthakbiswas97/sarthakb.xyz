@@ -296,7 +296,7 @@ export default function Terminal() {
 
       default:
         output = [
-          `Error: Bad command "${command}. Try 'help' for more information.`,
+          `Error: Bad command "${command}". Try 'help' for more information.`,
         ];
     }
 
