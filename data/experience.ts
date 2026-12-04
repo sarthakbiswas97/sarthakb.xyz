@@ -26,13 +26,13 @@ export const experiences = [
           {
             title: "document model (post-training)",
             description:
-              "fine-tuned qwen3.5-4b with lora to write synopses, tags and notes for long documents, on synthetic data labelled by a deepseek teacher. about 20 fine-tunes for $117 in total, data and eval included; picked the base model with a blind 7-arm bake-off and checkpoints by blind reads, not dev loss. hard factual errors 28% → 11% vs the 2b first release (blind read, synthetic documents).",
+              "fine-tuned qwen3.5-4b with lora to write synopses, tags and notes for long documents, on synthetic data labelled by an llm teacher. about 20 fine-tunes for $117 in total, data and eval included; picked the base model with a blind 7-arm bake-off and checkpoints by blind reads, not dev loss. hard factual errors 28% → 11% vs the 2b first release (blind read, synthetic documents).",
             href: "/blog/fine-tuning-small-models-to-take-notes",
           },
           {
             title: "agentic model (post-training)",
             description:
-              "post-trained qwen3 for tool use against an outcome-contract eval harness. qlora sft on qwen3-32b took held-out task success from 18% to 42% (71 unseen simulated tasks, p = 2e-5, 0 regressions); dpo on both sizes, rft and grpo on qwen3-8b, none of which transferred. a pass@k probe showed where outcome-only rl has a gradient, and a stock 27b, measured in the full agent loop, tied a frontier reference model with no training.",
+              "post-trained qwen3 for tool use against an outcome-contract eval harness. qlora sft on qwen3-32b took held-out task success from 18% to 42% (71 unseen simulated tasks, p = 2e-5, 0 regressions); dpo on both sizes and rft on qwen3-8b missed their pre-set bars, and grpo on qwen3-8b did not transfer. a pass@k probe showed where outcome-only rl has a gradient, and a stock 27b, measured in the full agent loop, tied a frontier reference model with no training.",
             href: "/blog/post-training-an-agentic-llm",
           },
           {

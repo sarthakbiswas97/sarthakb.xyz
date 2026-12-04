@@ -13,17 +13,17 @@ Here's the line of models, in order. Like last time, the failures did most of th
 | 0 | Gen-0 | LFM2.5-230M | -- | recall 0.938 at −85% tokens | First model. Key points with verbatim quotes, on CPU |
 | 1 | v1 | Qwen3.5-2B | 1,047 | **0% valid** | Targets kept the teacher's long quotes |
 | 2 | v2 | Qwen3.5-2B | 1,047 | synopsis on 10.7% | I masked a required field on 41% of rows |
-| 3 | **First release (2B)** | Qwen3.5-2B | 618 | valid 99.0%, recall 0.10 → 0.91 vs base | First good model |
+| 3 | **First release (2B)** | Qwen3.5-2B | 618 | valid 99.0% | First good model |
 | 4 | Bigger-store 2B | Qwen3.5-2B | 1,913 | false statements 42.5% vs 22.5% | More data, worse targets |
 | 5 | Size test | 2B vs 4B | 1,913 | 31.1% / 20.2% hard errors vs first release 9.2% | The rows were the problem, not the size |
 | 6 | Bake-off | 4B, 2B, 3 LFMs | 1,695 | **4B: 7.6% hard errors** | Blind 7-arm read, rule fixed before unsealing |
-| 7 | **The 4B fix** | Qwen3.5-4B | 1,690 | **28.0% → 10.9% hard errors** | One prompt line fixed "This section…" |
+| 7 | **4B synopsis model** | Qwen3.5-4B | 1,690 | **28.0% → 10.9% hard errors** | One prompt line fixed "This section…" |
 | 8 | LFM3 | LFM3-1.7B | 1,690 | +8 pts hard errors | Smaller, rejected |
 | 9 | Notes model 1 | Qwen3.5-4B | 2,351 | injection 2/20 FAIL | First note-taking model |
 | 10 | Notes model 2 | Qwen3.5-4B | 2,725 | planted fakes stated 21/64 | No conflicting-value rows in the data |
 | 11 | Notes model 3′ | Qwen3.5-4B | 2,667 | **lowest loss, worst outputs** | Dev loss said nothing about generation |
-| 12 | Notes model 4 | Qwen3.5-4B | 2,737 | fakes 15/64, judge FAIL | Kept anyway, notes off. Here's why |
-| 13 | **Final notes model** | Qwen3.5-4B | 2,942 | fakes 7/64 → **0/64 with code guards** | Final model, notes on |
+| 12 | Notes model 4 | Qwen3.5-4B | 2,737 | fakes 15/64, judge FAIL | Kept for synopses and tags; notes judged not ready |
+| 13 | **Final notes model** | Qwen3.5-4B | 2,942 | fakes 7/64 → **0/64 with code guards** | Final model: notes judged ready |
 | 14 | Final notes model, FP8 | -- | data-free | blind read +1.7 pts [0, 5] | Inside pre-set gates |
 
 **In three lines:** LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data cut documents with a hard factual error from 28% to 11% on a blind read. A pre-registered eval showed whole-document reading adds 30 points of late-fact recall (p = 1.5e-11). Notes from the final model lifted downstream question-answering from 56% to 93% correct.
@@ -79,8 +79,8 @@ So I threw the graders out as a decision tool and switched to **blind reads**:
 The pipeline that produced every training row:
 
 1. A **seeded planner in code** decides every fact in a synthetic document: numbers, dates, names, decisions, and where each fact sits in the document.
-2. A **writer model** turns the plan into realistic prose. First GLM 5.3; later Qwen3-8B on Modal, with facts placed by decile (early, middle, two late ones per long document) and positions re-verified after writing.
-3. A **teacher model** (DeepSeek V4 Pro, temperature 0, strict JSON schema) labels each window: synopsis, tags, points, and later notes.
+2. A **writer model** turns the plan into realistic prose. First a large hosted model; later a small open-weights model on Modal, with facts placed by decile (early, middle, two late ones per long document) and positions re-verified after writing.
+3. A **teacher model** (a large open-weights LLM, temperature 0, strict JSON schema) labels each window: synopsis, tags, points, and later notes.
 4. **Deterministic gates drop, never repair**: trivia, extractive synopses, wrong shape, unsupported values, duplicates, genre contradictions. A row that fails is gone, not patched.
 5. Prep-time guards: an export guard, an 8-gram exclusion against every eval set, a hash-partitioned name lexicon (30% of names and companies exist only in evals), and a sequence-length check with the real tokenizer.
 
@@ -118,7 +118,7 @@ The 4B had one strange habit: single documents came back with synopses starting 
 
 The fix was one line in the teacher's map prompt: don't use "section", "excerpt", "passage", "part" or "window" in the first six words. Relabel, retrain.
 
-That became **the 4B fix**. On a fresh blind read of 120 documents: hard-error documents **10.9% (13/119) vs 28.0% (33/118) for the first release**, a difference of **−17.1 points [−26.5, −7.7]**. It held with any single reader removed, and the independent recomputation reproduced it. Training cost: $2.07.
+That became **the 4B synopsis model**. On a fresh blind read of 120 documents: hard-error documents **10.9% (13/119) vs 28.0% (33/118) for the first release**, a difference of **−17.1 points [−26.5, −7.7]**. It held with any single reader removed, and the independent recomputation reproduced it. Training cost: $2.07.
 
 Each blind read used a fresh document set and reader setup, so rates compare only within a read: the first release scored 9.2% on the size-test read, 11.7% in the bake-off and 28.0% on this harder fresh set.
 
@@ -133,7 +133,7 @@ What I'd learned about my evals by then, written down at the time: stand-in metr
 So I built **eval-v1** around the planner:
 
 - **The plan is the answer key.** Every planted fact, its position, every superseded value, every fake and every decoy is known in code.
-- **Writers from other model families** (Gemma 4 E4B, LFM3-1.7B) than the student (Qwen) and the judge, so nobody shares a style. A writer probe picked them: Gemma wrote 14/20 clean documents, LFM3 5/20, Llama 3.2-3B 1/20.
+- **Writers from other model families** than the student (Qwen) and the judge, so nobody shares a style: two small open-weights models, picked by a writer probe. They wrote 14/20 and 5/20 clean documents; a third candidate managed 1/20.
 - **Every code check is mutation-tested.** Break the check on purpose; it must fail.
 - **Contamination bound**: 8-gram share under 5% against all 14,147 training rows (measured maximum about 1%).
 - **Pre-registration frozen by hash** before any arm was scored, with bars set in advance: at least +5 points on late-fact recall, non-inferior within 2 points elsewhere, guardrails no worse by more than 2.
@@ -167,13 +167,13 @@ The hard part of notes is **conflicting values**. Documents change their mind: a
 
 **Notes models 3 and 3′: the dev loss lied.** Notes model 3′ had the **lowest dev loss of the entire line, 0.1856**. Its reduce-stage synopses collapsed to a median of 222 characters against a 330 bar. Cause: 1,128 short map targets and about 500 long single and reduce targets shared one input frame with no marker saying which kind of row it was, so the model averaged toward the short mode. The loss was low because short outputs are easy to predict. I wrote it down as a rule: a dev loss says nothing about generation; every model needs its own generation test.
 
-**Notes model 4, and keeping it over a failed gate.** With 132 conflict-aware rows added, planted fakes dropped to **15/64**. On the blind judge it failed one bar: documents with a hard error from either reader were 6.8 points worse [0.9, 12.8] than the 4B fix.
+**Notes model 4, and keeping it over a failed gate.** With 132 conflict-aware rows added, planted fakes dropped to **15/64**. On the blind judge it failed one bar: documents with a hard error from either reader were 6.8 points worse [0.9, 12.8] than the 4B synopsis model.
 
-I kept it anyway, for synopses and tags with notes switched off, and wrote down why. A per-claim analysis showed notes model 4 wrote 8.1 claims per document against 5.0 before, with 2.60 vs 2.29 hard errors per 100 claims. Close per claim; worse per document mainly because it says more. The per-document bar was length-sensitive, and that's a flaw in the bar as much as in the model.
+I kept it anyway for synopses and tags, judged its notes not ready, and wrote down why. A per-claim analysis showed notes model 4 wrote 8.1 claims per document against 5.0 before, with 2.60 vs 2.29 hard errors per 100 claims. Close per claim; worse per document mainly because it says more. The per-document bar was length-sensitive, and that's a flaw in the bar as much as in the model.
 
 **The final notes model.** 2,942 rows: the notes-model-4 data plus shortened synopses and 205 rows from a teacher round aimed at five specific conflict shapes (205/240 kept; cross-window fakes stated 0/220). Planted fakes: **7/64**. It still failed one gate: on a notes read, 6 of 100 windows were flagged by both readers, against a bar of 2.
 
-And the honest trade-off: on a later blind read, the final notes model had **8.5 points more** documents with a hard error than the 4B fix [2.5, 15.3], because it writes longer, richer output. I chose it anyway, for the reason in the next section.
+And the honest trade-off: on a later blind read, the final notes model had **8.5 points more** documents with a hard error than the 4B synopsis model [2.5, 15.3], because it writes longer, richer output. I chose it anyway, for the reason in the next section.
 
 ---
 
@@ -186,7 +186,7 @@ The point of notes is that something downstream reads them. So I measured that d
 | Synopsis and tags only | 55.8% | 6.7% |
 | **With the final model's notes** | **93.3%** | **0.8%** |
 
-**+37.5 points [29.1, 45.9].** The cost: on a fresh set, answers that gave a superseded value as current rose from 2.5% to 7.5%. Answerer and judge were LLMs, on synthetic documents. That's why the final model is the one that writes more, even though more text means more chances to be wrong per document.
+**+37.5 points [29.1, 45.9].** That's why the final model is the one that writes more, even though more text means more chances to be wrong per document. The cost: on a fresh set, answers that gave a superseded value as current rose from 2.5% to 7.5%. Answerer and judge were LLMs, on synthetic documents.
 
 ---
 

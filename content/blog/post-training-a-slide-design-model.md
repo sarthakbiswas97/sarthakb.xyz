@@ -76,7 +76,7 @@ The cheapest experiment of the week: instead of changing weights, sample several
 
 ![Held-out slides with a layout failure: 8 of 14 with a single sample, 0 of 14 with best-of-N and the verifier](/blog/slides-best-of-n.png)
 
-In the inference shim's own run, a single sample per slide gave **8** layout failures on the 14 held-out slides (a different sampling setup from the 3-fail count above, so the two don't compare directly). Best-of-N plus the deterministic check: **0 failures, 9 clean, 14/14 acceptable.** No training run, no new data.
+In the inference shim's own run, a single sample per slide gave **8** layout failures on the 14 held-out slides (that run didn't record which checkpoint it sampled or how many samples it drew, so the 8 doesn't compare with the 3-fail count above). Best-of-N plus the deterministic check: **0 failures, 9 clean, 14/14 acceptable.** No training run, no new data.
 
 One caveat I want to be clear about: the float detector is both the selector and the metric here. This shows the model *can* produce a passing layout within a few samples, and that a free check can find it. It doesn't show a judge-independent quality gain. n = 14, so the upper bound on the true failure rate is still about 23%.
 

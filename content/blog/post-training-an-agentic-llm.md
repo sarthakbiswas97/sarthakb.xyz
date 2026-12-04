@@ -37,7 +37,7 @@ This is the full log: the eval I had to build before any of it meant anything, e
 
 An agent loop is not a chat completion. On every turn the model reads a long system prompt and the state of the user's connected apps, then decides: answer directly, ask a clarifying question, load the right tools, call them with correct arguments, recover when a call returns nothing, and write a grounded final answer. Or decide that the right move is to do nothing.
 
-The reference was a frontier model behind an API. The question I wrote down at the start:
+The reference was a frontier model behind an API (the reference model changed once during the program). The question I wrote down at the start:
 
 > Does scorer-filtered SFT move a stock open model toward the reference model on our eval?
 
