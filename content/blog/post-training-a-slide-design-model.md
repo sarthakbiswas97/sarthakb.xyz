@@ -1,6 +1,6 @@
 ---
 title: "Post-Training a Slide-Design Model: SFT, DPO, a Verifier, and a Prompt Bug"
-excerpt: "One week fine-tuning a Qwen model on Tinker to lay out slides as editable HTML. A cheap deterministic verifier with best-of-N fixed what DPO couldn't, a taste judge showed what selection can't fix, and the defect I spent two days training away was in the prompt contract."
+excerpt: "One week fine-tuning Qwen3.6-35B-A3B on Tinker to lay out slides as editable HTML. SFT and a float DPO run improved single samples, best-of-N with a cheap deterministic verifier removed the remaining held-out failures, a taste judge showed what selection can't fix, and the defect I spent two days training against was in the prompt contract."
 date: "2026-11-29"
 tags: ["post-training", "sft", "dpo", "tinker", "evals", "best-of-n", "qwen"]
 ogImage: "/blog/og-slide-design-model.png"
@@ -15,13 +15,14 @@ Here's the week, run by run. The most useful row has no training in it at all.
 | 3 | SFT tweak | +24 sparse examples, 60 steps | 9 → 3 fails | Better, not fixed |
 | 4 | **Best-of-N + verifier** | **No training** | **8 → 0 fails, 14/14 acceptable** | A cheap check picked a good sample |
 | 5 | Step 80 | Later checkpoint | 19/20 on the target editor's HTML validator | The one miss fell back to a placeholder |
-| 6 | Float DPO | 92 same-input pairs | Failed | Truncated at 4,096 tokens, wrong lever |
-| 7 | Taste study | Vision judge | 2.95 vs teacher 3.83 | The model had no high-taste mode |
-| 8 | Taste DPO | 158 pairs | Superseded | Built the same day the real cause turned up |
-| 9 | **Contract fix** | **Prompt change, retrain** | **Fills the canvas by default** | **The "model bug" was a contract bug** |
-| 10 | v3 SFT | 135 rows, LoRA rank 16 | Final model | Prompt frozen byte-for-byte for serving |
+| 6 | **Float DPO** | **92 same-input pairs, from step 80** | **Single-sample fails 11 → 7; 0 fails with best-of-6** | **Became the champion, despite truncating at 4,096 tokens** |
+| 7 | Lower-N DPO | 138 pairs | Held-out single-sample pass 65% → 58% | Overfit, dropped |
+| 8 | Taste study | Vision judge | 2.95 vs teacher 3.83 | The model had no high-taste mode |
+| 9 | Taste DPO | 158 pairs | Superseded | Built the same day the real cause turned up |
+| 10 | **Contract fix** | **Prompt change, new gold, retrain** | **Top-loaded gold slides 78% → 1%** | **The "model bug" was a contract bug** |
+| 11 | v3 SFT | 135 rows, LoRA rank 16, SFT only | Final model | Prompt frozen byte-for-byte for serving |
 
-**In three lines:** I fine-tuned a Qwen model with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, while DPO aimed at the same defect failed. Two days later the defect turned out to be in the instruction the model was trained under, and a prompt fix made it go away.
+**In three lines:** I fine-tuned Qwen3.6-35B-A3B with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, and a float DPO run cut single-sample failures from 11 to 7. Two days later the defect turned out to be in the instruction the training targets were written under, and a prompt fix took top-loading in the gold slides from 78% to 1%.
 
 ---
 
@@ -45,7 +46,7 @@ Why train a model instead of prompting a frontier one per slide? Consistency ins
 
 ## Setup
 
-**Base and platform.** A Qwen base (the Tinker cookbook's `qwen3_5` renderer), LoRA fine-tuning on **Tinker**, with runs, checkpoints and adapters tracked in MLflow. LoRA rank 32 at first, rank 16 for the final model. The learning rate came from an LR finder.
+**Base and platform.** **Qwen3.6-35B-A3B**, a mixture-of-experts model with 35B parameters in total and about 3B active per token (the Tinker cookbook's `qwen3_5` renderer is only its chat template), LoRA fine-tuning on **Tinker**, with runs, checkpoints and adapters tracked in MLflow. LoRA rank 32 at first, rank 16 for the final model. The learning rate came from an LR finder.
 
 **Data.** The first set was curated from real design layouts, with a quarantine list and a dataset card. To scale it I built a cascade:
 
@@ -70,7 +71,7 @@ Before that, a smaller fix. Adding 24 sparse examples and training for 60 steps 
 
 ---
 
-## The Verifier Beat Training
+## Best-of-N With a Cheap Verifier
 
 The cheapest experiment of the week: instead of changing weights, sample several candidates from the same model and let the float detector choose.
 
@@ -84,14 +85,20 @@ The next day, a later checkpoint (step 80) went through the target editor's HTML
 
 ---
 
-## DPO Aimed at the Wrong Thing
+## Float DPO: It Helped, Then More Pairs Overfit
 
-Preference training still looked like the principled fix for float. I harvested **92 same-input pairs** (one filled layout, one floated layout, same spec) and ran DPO from the step-80 checkpoint: β 0.1, LR 1e-5.
+Preference training still looked like the principled fix for float. I harvested **92 same-input pairs** (one filled layout, one floated layout, same spec) and ran DPO from the step-80 checkpoint: β 0.1, LR 1e-5, LoRA rank 32.
 
-It failed. Two things went wrong on the way, both worth knowing:
+It helped. On the held-out set, single-sample float failures went from **11 to 7**, clean slides under best-of-6 went from **8 to 11**, and best-of-6 had **0 failures** on the 14 held-out slides. That checkpoint became the champion.
+
+Then I pushed further, aiming to make single samples good enough that best-of-3 could replace best-of-6: **138 pairs**, the 92 plus 46 from the model's own samples. That run overfit. The held-out single-sample pass rate fell from **65% to 58%**, so I dropped it and kept the 92-pair champion.
+
+I never ran DPO and the verifier head to head on the same set, so I can't say which one mattered more. What I can say is that DPO made single samples better, and the verifier made best-of-N safe.
+
+Two things went wrong on the way, both worth knowing:
 
 - **Sampler checkpoints can't seed training.** The checkpoint I wanted to start from had been saved as sampling weights only, which can't be loaded for further training. Since then I save the full training state alongside every sampler checkpoint.
-- **Truncation.** Max length was 4,096 tokens, and full HTML slides with reasoning ran longer, so targets were cut off. The next round raised it to 6,144.
+- **Truncation.** Max length in the float DPO was 4,096 tokens, and full HTML slides with reasoning ran longer, so targets were cut off. It helped anyway; the next round raised the limit to 6,144.
 
 ---
 
@@ -113,7 +120,7 @@ Two findings changed the plan.
 
 **The float gate was anti-taste.** Slides the judge rated 4.0 *failed* my geometry check. Deliberate whitespace looks like float to a detector that only measures gaps. A geometry metric is a floor, not an objective.
 
-I built a second DPO set from this: **158 taste pairs**, chosen = tasteful, rejected = airy or broken hard negatives, with length bias checked (65% of chosen sides were longer, so I made sure length alone didn't decide).
+I built another DPO set from this: **158 taste pairs**, chosen = tasteful, rejected = airy or broken hard negatives, with length bias checked (65% of chosen sides were longer, so I made sure length alone didn't decide).
 
 ---
 
@@ -121,7 +128,7 @@ I built a second DPO set from this: **158 taste pairs**, chosen = tasteful, reje
 
 Then, the same day, the actual answer. Going back through why the model top-loaded, I found the problem in the **contract**: the instruction the training targets had been written under didn't ask for the canvas to be filled. The model was faithfully following a prompt that never asked for what I was penalising it for.
 
-Fixed in the prompt and retrained, the model **filled the canvas by default**. Two days and two DPO pipelines had gone into a problem one prompt change solved.
+The renderer put each slide in a fixed 1920×1080 frame, but the contract told the root element to use `min-height: 400px`. That fills the width, not the height, so content sat at its natural height at the top. Under the old contract even the teacher models top-loaded 31 of 40 slides. With the root set to fill the frame and the main block centred, top-loading in the teacher's gold slides fell from **78% to 1%** (66 of 72 clean), and the model retrained on that gold **filled the canvas by default**. DPO had reduced the symptom; the prompt removed the cause.
 
 The lesson I took: before reaching for preference training, re-read the instruction the targets were made under. A model that consistently does something "wrong" may be consistently doing what it was told.
 

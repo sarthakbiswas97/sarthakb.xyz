@@ -92,7 +92,7 @@ I re-ran the whole thing months later from the committed kit: same seed, same da
 
 Working through the confusion matrices under the broader labels (derived, not measured): the model's task recall falls to about 0.61–0.65 and its accuracy to about 76–80%; the baseline's recall to 0.52 and accuracy to 73%. The ranking survives. The absolute numbers don't.
 
-So I set it up for **observation, not adoption**: shadow-only, logging both verdicts and deciding nothing until reviewed real-traffic disagreements favour it. The kit's README says it plainly: treat every number here as an internal-consistency check, not production evidence.
+So I treat every number above as an **internal-consistency check, not proof**. With labels that unreliable, a better score on my own set can't show the model is better. The test that can is a shadow comparison on real traffic: run the model next to the baseline, log both verdicts, let the model decide nothing, and have the disagreements reviewed. If the reviewed disagreements favour the model, that is evidence; 40/41 on my own set isn't.
 
 **A shadow bug worth knowing about.** The first version of the shadow compared the model to the baseline's *raw* verdict. But the baseline only acts when its confidence is ≥ 0.7, so "baseline says task at 0.64, model says task" was logged as agreement while the *effective* decisions differed. That undercounts disagreements exactly where the baseline is marginal, which is where the comparison matters most. The fix: log the effective decision, compare effective against shadow, and keep the raw agreement as a secondary field.
 

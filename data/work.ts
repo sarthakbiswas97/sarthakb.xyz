@@ -42,6 +42,6 @@ export const work: WorkItem[] = [
     area: "post-training · best-of-n",
     result: "held-out failures 8 → 0",
     summary:
-      "a qwen model fine-tuned on tinker to lay out slides as strict, editable html, where a cheap verifier with best-of-n beat dpo and the defect turned out to be in the prompt contract.",
+      "qwen3.6-35b-a3b fine-tuned on tinker to lay out slides as strict, editable html: sft and a float dpo run improved single samples, best-of-n with a cheap verifier removed the remaining held-out failures, and the defect turned out to be in the prompt contract.",
   },
 ];

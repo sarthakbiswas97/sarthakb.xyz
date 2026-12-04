@@ -38,19 +38,19 @@ export const experiences = [
           {
             title: "slide-design model (post-training)",
             description:
-              "fine-tuned a qwen slide-layout model with lora on tinker (sft; dpo tried). best-of-n with a deterministic layout verifier cut held-out layout failures from 8 to 0 without retraining.",
+              "fine-tuned qwen3.6-35b-a3b (moe, ~3b active) with lora on tinker to lay out slides as editable html (sft and dpo). a float dpo run cut single-sample layout failures from 11 to 7, and best-of-n with a deterministic layout verifier cut held-out failures from 8 to 0 without retraining.",
             href: "/blog/post-training-a-slide-design-model",
           },
           {
             title: "encoder classifier (post-training)",
             description:
-              "fine-tuned roberta-large-mnli (355m) as an entailment-style task classifier from 90 labelled rows: 14/41 zero-shot → 40/41 on a sealed set, level with an llm baseline at 39/41 (mcnemar p = 1.0); a blind relabel then overturned 9 of the 41 labels. served with a stock inference server, shadow-only behind an adoption contract.",
+              "fine-tuned roberta-large-mnli (355m) as an entailment-style task classifier from 90 labelled rows: 14/41 zero-shot → 40/41 on a sealed set, level with an llm baseline at 39/41 (mcnemar p = 1.0); a blind relabel then overturned 9 of the 41 labels, so i treated the score as an internal-consistency check, not proof.",
             href: "/blog/fine-tuning-an-nli-encoder-as-a-classifier",
           },
           {
             title: "evals",
             description:
-              "pre-registered, blind-judged evals with sealed answer keys, planted controls and paired bootstrap confidence intervals (reader agreement κ 0.73–0.97 across reads). whole-document reading added 30 points of late-fact recall (80 documents, p = 1.5e-11). eval-driven iteration on an llm task-detection feature: accuracy 68% → 93% on 141 labelled cases.",
+              "pre-registered, blind-judged evals with sealed answer keys, planted controls and paired bootstrap confidence intervals (reader agreement κ 0.72–0.97 across reads). whole-document reading added 30 points of late-fact recall (80 documents, p = 1.5e-11). eval-driven iteration on an llm task-detection feature: accuracy 68% → 93% on 141 labelled cases.",
           },
           {
             title: "inference",

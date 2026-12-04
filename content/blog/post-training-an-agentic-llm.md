@@ -66,7 +66,7 @@ A recall of 0.72 means the first scorer rejected more than a quarter of valid an
 
 A blind spec check on the eval tasks found **4 of 20 were mis-authored**, including one that rewarded the wrong record. And the reference model's first score, 25%, turned out to be an eval artifact: 3 of 24 contracts failed their own ground truth, and 14 of 17 rejected valid rephrasings of arguments.
 
-Once the scorer was honest and the eval ran under production conditions (the real system prompt, connected apps, the production sampling temperature, the eval clock pinned), the reference model scored **23% pass@1 and 20% pass^5**. That was the real ceiling I was chasing. Not 90%. Twenty-three.
+Once the scorer was honest and the eval ran under production conditions (the real system prompt, connected apps, the production sampling temperature, the eval clock pinned), the reference model scored **23% pass@1 and 20% pass^5** on the 20-task eval split. That was the real ceiling I was chasing. Not 90%. Twenty-three. (The 42% later in this post is on a different set, 71 held-out tasks, so the two are not a head-to-head comparison.)
 
 **Why it matters**: Every number later in this post depends on this table. If I'd trained against the first scorer, I'd have optimised for a ruler that rejected a quarter of correct answers.
 
@@ -192,7 +192,7 @@ The next morning I audited the checkers instead of celebrating.
 
 Then I attacked my own fixes and found three more bugs, including a substring collision: "50" is a substring of "250", so a stale echoed answer false-passed the new correction check. Final state: 26/26 adversarial golden tests.
 
-The leaked-reasoning finding stood (69% → 0 is not a checker artefact). The family-level scores, including the 75.3%, did not. I don't quote them.
+The leaked-reasoning finding stood (69% → 0 is not a checker artefact). The family-level scores, including the 75.3%, did not: I voided them, and none of the numbers in the headline above count as a result.
 
 > The ruler-fixer's fixes need the same adversarial goldens as the ruler.
 
@@ -202,7 +202,7 @@ The leaked-reasoning finding stood (69% → 0 is not a checker artefact). The fa
 
 An SFT round aimed at the champion's benchmark failures came back flat. What I wrote that day: *this is not a data-curation problem, it's an ML-engineering gap we're missing from surface understanding.*
 
-The missing measurement was pass@k. I took 8 winnable multi-step "drive to a conclusion" chains at three depths and sampled the 8B champion 16 times each (128 trajectories, about $4):
+The missing measurement was pass@k. I took 8 winnable multi-step "drive to a conclusion" chains at three depths (4 chains at depth 3, 2 each at depths 5 and 8) and sampled the 8B champion 16 times each (128 trajectories, about $4):
 
 | Chain depth | Concluded | Grounded |
 |-------------|-----------|----------|
@@ -212,7 +212,7 @@ The missing measurement was pass@k. I took 8 winnable multi-step "drive to a con
 
 ![pass@16 by chain depth: 19% at depth 3, 0% at depths 5 and 8](/blog/agentic-passk-depth.png)
 
-Outcome-only RL has a gradient only where pass@k is strictly between 0 and k. At depth 5 and 8 the model **never** succeeds in 16 tries, so a binary outcome reward is zero for every sample and there is nothing to learn from. GRPO wasn't failing to transfer because of the algorithm. For the deep chains, the reward was simply absent.
+Outcome-only RL has a gradient only where pass@k is strictly between 0 and k. At depth 5 and 8 the model **never** succeeds in 16 tries (on only 2 chains each, so a small sample), so a binary outcome reward is zero for every sample and there is nothing to learn from. GRPO wasn't failing to transfer because of the algorithm. For the deep chains, the reward was simply absent.
 
 So I designed a shaped reward and tested it offline:
 
@@ -252,7 +252,7 @@ One checker was fixed after the first read and re-applied to all three arms; bef
 
 The fine-tuned 8B that looked good on single calls fell apart in the real multi-step loop. The stock 27B tied the reference model.
 
-Then pass@k on the 27B's failures, for $0.37: on every task that could be validly measured, **pass@5 = 1**. Every failure was a reliability miss, not a capability gap. Training would have meant fine-tuning into a ceiling the model didn't have.
+Then pass@k on the 27B's failures, for $0.37: on 5 of the 7 failing tasks, **pass@5 = 1**. The other 2 stayed at 0/5 and I excluded them as not validly measurable (a judge blind spot and a rubric that asked for impossible evidence). Every failure that could be measured was a reliability miss, not a capability gap. Training would have meant fine-tuning into a ceiling the model didn't have.
 
 ---
 

@@ -10,21 +10,21 @@ Here's the line of models, in order. Like last time, the failures did most of th
 
 | # | Model | Base | Train rows | Result | What happened |
 |---|-------|------|------------|--------|---------------|
-| 0 | Gen-0 | LFM2.5-230M | -- | recall 0.938 at −85% tokens | First model. Key points with verbatim quotes, on CPU |
+| 0 | Gen-0 | LFM2.5-230M | -- | recall 0.938 at −85% tokens (not held-out) | First model. Key points with verbatim quotes, on CPU |
 | 1 | v1 | Qwen3.5-2B | 1,047 | **0% valid** | Targets kept the teacher's long quotes |
 | 2 | v2 | Qwen3.5-2B | 1,047 | synopsis on 10.7% | I masked a required field on 41% of rows |
 | 3 | **First release (2B)** | Qwen3.5-2B | 618 | valid 99.0% | First good model |
 | 4 | Bigger-store 2B | Qwen3.5-2B | 1,913 | false statements 42.5% vs 22.5% | More data, worse targets |
 | 5 | Size test | 2B vs 4B | 1,913 | 31.1% / 20.2% hard errors vs first release 9.2% | The rows were the problem, not the size |
-| 6 | Bake-off | 4B, 2B, 3 LFMs | 1,695 | **4B: 7.6% hard errors** | Blind 7-arm read, rule fixed before unsealing |
+| 6 | Bake-off | 4B, 2B, 3 LFMs | 1,695 | **4B: 7.6% hard errors** | Blind 7-arm read (5 new + 2 reference arms), rule fixed before unsealing |
 | 7 | **4B synopsis model** | Qwen3.5-4B | 1,690 | **28.0% → 10.9% hard errors** | One prompt line fixed "This section…" |
 | 8 | LFM3 | LFM3-1.7B | 1,690 | +8 pts hard errors | Smaller, rejected |
 | 9 | Notes model 1 | Qwen3.5-4B | 2,351 | injection 2/20 FAIL | First note-taking model |
 | 10 | Notes model 2 | Qwen3.5-4B | 2,725 | planted fakes stated 21/64 | No conflicting-value rows in the data |
-| 11 | Notes model 3′ | Qwen3.5-4B | 2,667 | **lowest loss, worst outputs** | Dev loss said nothing about generation |
+| 11 | Notes model 3′ | Qwen3.5-4B | 2,667 | **lowest loss of its family, worst outputs** | Dev loss said nothing about generation |
 | 12 | Notes model 4 | Qwen3.5-4B | 2,737 | fakes 15/64, judge FAIL | Kept for synopses and tags; notes judged not ready |
 | 13 | **Final notes model** | Qwen3.5-4B | 2,942 | fakes 7/64 → **0/64 with code guards** | Final model: notes judged ready |
-| 14 | Final notes model, FP8 | -- | data-free | blind read +1.7 pts [0, 5] | Inside pre-set gates |
+| 14 | Final notes model, FP8 | -- | data-free | blind read +1.7 pts [0, 5] | Inside pre-set gates, 2 exceptions ruled after |
 
 **In three lines:** LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data cut documents with a hard factual error from 28% to 11% on a blind read. A pre-registered eval showed whole-document reading adds 30 points of late-fact recall (p = 1.5e-11). Notes from the final model lifted downstream question-answering from 56% to 93% correct.
 
@@ -48,7 +48,7 @@ It is meant to run on every document, so it has to be small. It must not invent 
 
 The first version was a LoRA fine-tune of **LiquidAI LFM2.5-230M**, merged and exported to a 247 MB GGUF at Q8 so it could run on CPU with llama.cpp at about 15 tokens per second per slot. Its job was narrower: turn a document window into at most 8 key points, each with a verbatim quote and character offsets, where `quote == doc_text[start:end]` had to hold exactly.
 
-On my eval it did what I designed it for. As an **augment** to normal chunk retrieval, it matched full-chunk recall (0.938) with about **85% fewer context tokens**, and every point drilled back to its source (1.000). I wrote one warning into that PR: replace-only loses recall, hence augment, not replace.
+On my eval it did what I designed it for. As an **augment** to normal chunk retrieval, it matched full-chunk recall (0.938) with about **85% fewer context tokens**, and every point drilled back to its source (1.000). That eval's documents overlapped the training and validation data, so these numbers are not held-out. I flagged one risk at the time: replace-only loses recall, hence augment, not replace.
 
 Used later as a replacement rather than an augment, it lost to raw chunks on retrieval, which is the warning I had written down. Two things from it carried forward. An augment is not a replacement, and that has to be measured, not assumed. And in GPU tests about 72% of its outputs were valid JSON, because the model retyped sentences instead of pointing at them. That became the core idea of the next generation: **return sentence indexes, not text.**
 
@@ -100,11 +100,11 @@ The first three runs were all data bugs:
 
 A bigger store of data (1,913 rows) made the next 2B model **worse**: false statements in 42.5% of documents vs the first release's 22.5%. A size test on the same rows (2B vs 4B) gave 31.1% and 20.2% hard errors, both worse than the first release's 9.2% on that read. Not a size problem. The rows were teaching worse synopses.
 
-After relabelling every row with final-state prompts, I ran a bake-off of five bases on the same 1,695 rows, read blind across 120 documents, with the rule fixed before unsealing: the 4B beats the 2B only if the paired CI is above zero, and any LFM must win on correctness to be chosen. Ties go to the smaller model.
+After relabelling every row with final-state prompts, I trained five bases on the same 1,695 rows and read them blind across 120 documents, next to two reference arms trained on other data (the first release and the bigger-store 2B): seven arms in all, with the rule fixed before unsealing: the 4B beats the 2B only if the paired CI is above zero, and any LFM must win on correctness to be chosen. Ties go to the smaller model.
 
 ![Blind 7-arm bake-off: documents with a hard error, Qwen3.5-4B 7.6% lowest](/blog/notes-model-bakeoff.png)
 
-Qwen3.5-4B: **7.6% [4.0, 13.8]**. The 2B: 17.6%, worse by +10.2 [1.7, 18.6]. The LFMs: 26.1%, 41.7% and 45.0%. Controls caught 6/6. The 4B won on the rule.
+Qwen3.5-4B: **7.6% [4.0, 13.8]**. The 2B: 17.6%, worse by +10.2 [1.7, 18.6]. The LFMs: 26.1%, 41.7% and 45.0%. The reference arms: 11.7% (first release) and 30.8% (bigger-store 2B). Controls caught 6/6. The 4B won on the rule.
 
 I tested LFM3-1.7B twice afterwards, because a smaller model would be cheaper to serve. With my recipe it made 7.6–8.5 more points of hard errors. With Liquid's own notebook settings it was level on hard errors (−0.8 [−6.8, 5.1]) but 13.6 points worse at saying what the document is. Rejected both times.
 
@@ -130,7 +130,7 @@ Long documents were the open question. Reading only the first part misses everyt
 
 What I'd learned about my evals by then, written down at the time: stand-in metrics moved while quality didn't; the teacher was being used as gold; the same writer made training and eval data; test sets were reused until burned; a scorer bug surfaced after a verdict; one grader had κ = 0.35; and about 120 documents per arm can only detect effects around 30 points.
 
-So I built **eval-v1** around the planner:
+So I built **a new eval** around the planner:
 
 - **The plan is the answer key.** Every planted fact, its position, every superseded value, every fake and every decoy is known in code.
 - **Writers from other model families** than the student (Qwen) and the judge, so nobody shares a style: two small open-weights models, picked by a writer probe. They wrote 14/20 and 5/20 clean documents; a third candidate managed 1/20.
@@ -165,7 +165,7 @@ The hard part of notes is **conflicting values**. Documents change their mind: a
 
 **Notes model 2.** Stated **21 of 64** planted fakes. The training data had almost no rows where a value conflicts with another value in the same document. You can't learn what you've never seen.
 
-**Notes models 3 and 3′: the dev loss lied.** Notes model 3′ had the **lowest dev loss of the entire line, 0.1856**. Its reduce-stage synopses collapsed to a median of 222 characters against a 330 bar. Cause: 1,128 short map targets and about 500 long single and reduce targets shared one input frame with no marker saying which kind of row it was, so the model averaged toward the short mode. The loss was low because short outputs are easy to predict. I wrote it down as a rule: a dev loss says nothing about generation; every model needs its own generation test.
+**Notes models 3 and 3′: the dev loss lied.** Notes model 3′ had the **lowest loss of its family** (notes models 3, 3′, 4 and the final one): final training loss **0.1856**, dev loss 0.1936. Notes model 2 had ended lower, at 0.1795 train and 0.1863 dev. Yet notes model 3′'s reduce-stage synopses collapsed to a median of 222 characters against a 330 bar. The most likely cause, which the code supports but I never proved with an ablation: 1,128 short map targets and about 500 long single and reduce targets shared one input frame with no marker saying which kind of row it was, so the model averaged toward the short mode. The loss was probably low because short outputs are easy to predict. I wrote it down as a rule: a dev loss says nothing about generation; every model needs its own generation test.
 
 **Notes model 4, and keeping it over a failed gate.** With 132 conflict-aware rows added, planted fakes dropped to **15/64**. On the blind judge it failed one bar: documents with a hard error from either reader were 6.8 points worse [0.9, 12.8] than the 4B synopsis model.
 
@@ -200,10 +200,10 @@ Three paid data rounds (about $4–5 per trained model, plus the teacher rounds)
 
 Two code guards, about a day each, took it to **0/64**:
 
-1. A **note guard** that strips directive and provenance-style lines from the model's input, and drops any note item that states one value for a field while the document states another, unless the item is recorded as an open conflict with both values. On the test set: 64/64 planted lines stripped, 0 fakes stated after both layers.
-2. An **actor and modality gate** that checks each note item names the right actor and doesn't turn "might" into "will". It caught 8/8 of the items flagged in the notes read, dropping 1.95% of the items that name a person or role for actor and about 0.3% of items for modality on the synthetic test set, both inside the bars I'd set.
+1. A **note guard** that strips directive and provenance-style lines from the model's input, and drops any note item that states one value for a field while the document states another, unless the item is recorded as an open conflict with both values. On the test set (in-sample: I widened the detector on that same set): 64/64 planted lines stripped, 0 fakes stated after both layers.
+2. An **actor and modality gate** that checks each note item names the right actor and doesn't turn "might" into "will". I built it to close the 8 hard errors the notes read had flagged, so its 8/8 on those is in-sample. It dropped 1.95% of the items that name a person or role for actor and about 0.3% of items for modality on the synthetic test set, both inside the bars I'd set.
 
-A later review on realistic prose found the first guard over-stripping (7 of 24 items), and I narrowed its patterns before relying on it. Past a data generator's capacity ceiling, code that runs on every output is cheaper and more reliable than more data.
+A later review on realistic prose found the first guard dropping 7 of 24 realistic items as same-field conflicts, and I narrowed it before relying on it. Past a data generator's capacity ceiling, code that runs on every output is cheaper and more reliable than more data.
 
 ---
 
@@ -215,7 +215,7 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 
 **A LoRA merge isn't servable as-is.** The model ships as a multimodal composite with a small vision tower. Merging the LoRA produces a text-only config that vLLM rejects, so I overlay the 320 fine-tuned tensors onto the stock 632-key composite.
 
-**FP8.** llm-compressor's `FP8_DYNAMIC` scheme, data-free, on the linear layers only: the 24 DeltaNet projections, embeddings, head and vision tower stay in bf16. That gives 128 FP8 linear layers and about 6.5 GB. Every gate was fixed before the first FP8 output existed: per-kind log-prob delta at most 2% (measured maximum 1.24%), 0 of 1,581 calls hitting the length limit, 0/64 planted fakes through the guards, and a 60-document blind read: **+1.7 points [0.0, 5.0]** against a bar of +5, reader agreement κ 0.966, test-retest 1.000. Inside the gates. Not "no loss", and I don't say it was.
+**FP8.** llm-compressor's `FP8_DYNAMIC` scheme, data-free, on the linear layers only: the 24 DeltaNet projections, embeddings, head and vision tower stay in bf16. That gives 128 FP8 linear layers and about 6.5 GB. Every gate was fixed before the first FP8 output existed: per-kind log-prob delta at most 2% (measured maximum 1.24%), 0 of 1,581 calls hitting the length limit, 0/64 planted fakes through the guards, and a 60-document blind read: **+1.7 points [0.0, 5.0]** against a bar of +5, reader agreement κ 0.966, test-retest 1.000. Inside the gates, with two exceptions I ruled on after seeing the results: the length check was judged paired against bf16, and one floor check that failed at 8.3% was accepted. Not "no loss", and I don't say it was.
 
 **A decode-cost model that overruled me.** I had asked for an L4 GPU with FP8. Before renting one I modelled decode step time from first principles: a fixed overhead plus bytes read per step divided by memory bandwidth, where the bytes include the weights, the KV cache on the 8 attention layers (32 KiB per token) and the **49 MiB DeltaNet recurrent state per sequence**, read and written every step. Halving the weights with FP8 does not halve decode time when the recurrent state is that large. Calibrated on the A10 I already had (26.8 ms predicted, 26.4 ms measured), it said an L4 would take 37–101 seconds for a 1,280-token notes call depending on load, failing a 45-second bar with no setting to fix it. For a Blackwell card it predicted 20 s alone and 25 s at 12 sequences; a probe measured 14.5 s and 20.9 s. On the new card the model over-predicted by 16–28%: good enough to rule an option out, not to plan capacity.
 
@@ -228,7 +228,7 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 ## What I'd Do Differently
 
 1. **Test the grader before trusting it.** A fixed junk output passing 100% of my checks was the most useful failure of the project. Put a junk control and an oracle in every eval from day one.
-2. **Pick models by blind reads, not dev loss.** The lowest-loss model in the line had the worst outputs.
+2. **Pick models by blind reads, not dev loss.** The lowest-loss model of its family had the worst outputs.
 3. **Drop bad rows, never mask them.** Masking a required field on 41% of rows taught the model the field was optional.
 4. **Check what the teacher's constraints do to the student.** A 200-character grammar cap on the teacher became a truncation habit in the student.
 5. **Mark row types.** If map, reduce and single-document rows share one frame, the model averages them.
