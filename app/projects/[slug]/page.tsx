@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { projects } from "@/data/projects";
+import { projectMonthDateTime } from "@/lib/dates";
 import { Metadata } from "next";
 import { pageMetadata } from "@/config/siteConfig";
 import Button from "@/components/ui/button";
@@ -9,35 +10,35 @@ import Button from "@/components/ui/button";
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  return projects.map((project) => ({ id: String(project.id) }));
+  return projects.map((project) => ({ slug: project.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const id = Number((await params).id);
+  const { slug } = await params;
 
-  const project = projects.find((project) => project.id === id);
+  const project = projects.find((project) => project.slug === slug);
 
   if (!project) notFound();
 
   return pageMetadata({
     title: project.name,
     description: project.description ?? project.name,
-    path: `/projects/${id}`,
+    path: `/projects/${project.slug}`,
   });
 }
 
 export default async function ProjectPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const id = Number((await params).id);
+  const { slug } = await params;
 
-  const project = projects.find((project) => project.id === id);
+  const project = projects.find((project) => project.slug === slug);
 
   if (!project) notFound();
 
@@ -59,7 +60,7 @@ export default async function ProjectPage({
             {project.name}
           </h1>
           <div className="flex flex-col md:flex-row md:items-center gap-4 text-sm text-foreground/70">
-            <time>{project.date}</time>
+            <time dateTime={projectMonthDateTime(project.date)}>{project.date}</time>
             <div className="flex flex-wrap gap-2">
               {project.technologies?.map((tag: string) => (
                 <span

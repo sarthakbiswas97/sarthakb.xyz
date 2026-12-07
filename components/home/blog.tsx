@@ -29,7 +29,10 @@ export default function HomeBlog({ posts }: { posts: BlogPostMeta[] }) {
                 <h3 className="min-w-0 text-2xl font-medium group-hover:underline">
                   {post.title}
                 </h3>
-                <time className="shrink-0 whitespace-nowrap text-sm text-foreground/70">
+                <time
+                  dateTime={post.date}
+                  className="shrink-0 whitespace-nowrap text-sm text-foreground/70"
+                >
                   {post.date}
                 </time>
               </div>

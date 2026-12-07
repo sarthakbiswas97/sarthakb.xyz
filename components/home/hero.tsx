@@ -70,6 +70,16 @@ export default function Hero() {
               className="group-hover:rotate-45 transition-transform duration-300"
             />
           </a>
+          <a
+            href={user.socials.mail}
+            className="group flex items-center gap-2 text-lg hover:underline"
+          >
+            <span>email</span>
+            <ArrowUp
+              size={20}
+              className="group-hover:rotate-45 transition-transform duration-300"
+            />
+          </a>
         </div>
       </div>
     </section>

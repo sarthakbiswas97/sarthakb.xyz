@@ -54,7 +54,7 @@ ${posts.map((post) => `- [${post.title}](${siteConfig.url}/blog/${post.id}): ${p
 
 ## Projects
 
-${projects.map((p) => `- [${p.name}](${siteConfig.url}/projects/${p.id}): ${p.content || p.description || ""}`).join("\n")}
+${projects.map((p) => `- [${p.name}](${siteConfig.url}/projects/${p.slug}): ${p.content || p.description || ""}`).join("\n")}
 ${
   process.env.GALLERY_JSON_ENDPOINT
     ? `

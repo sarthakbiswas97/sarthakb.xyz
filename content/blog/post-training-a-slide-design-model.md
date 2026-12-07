@@ -11,18 +11,18 @@ Here's the week, run by run. The most useful row has no training in it at all.
 | # | Version | Change | Result | What happened |
 |---|---------|--------|--------|---------------|
 | 1 | v1 SFT | First LoRA on a curated design set | Visual galleries only | It could produce valid slides |
-| 2 | v2 scaled | 93 designer-grade slides, 88% clean | 9 fail / 5 borderline (of 14) | Top-loading persisted. Read as an SFT ceiling |
+| 2 | v2 scaled | 93-slide set (88% clean on audit) | 9 fail / 5 borderline (of 14) | Top-loading persisted. Read as an SFT ceiling |
 | 3 | SFT tweak | +24 sparse examples, 60 steps | 9 → 3 fails | Better, not fixed |
 | 4 | **Best-of-N + verifier** | **No training** | **8 → 0 fails, 14/14 acceptable** | A cheap check picked a good sample |
 | 5 | Step 80 | Later checkpoint | 19/20 on the target editor's HTML validator | The one miss fell back to a placeholder |
-| 6 | **Float DPO** | **92 same-input pairs, from step 80** | **Single-sample fails 11 → 7; 0 fails with best-of-6** | **Became the champion, despite truncating at 4,096 tokens** |
+| 6 | **Float DPO** | **92 same-input pairs, from step 80** | **Single-sample fails 11 → 7; 0 of 14 fail with best-of-6** | **Became the champion, despite truncating at 4,096 tokens** |
 | 7 | Lower-N DPO | 138 pairs | Held-out single-sample pass 65% → 58% | Overfit, dropped |
 | 8 | Taste study | Vision judge | 2.95 vs teacher 3.83 | The model had no high-taste mode |
 | 9 | Taste DPO | 158 pairs | Superseded | Built the same day the real cause turned up |
 | 10 | **Contract fix** | **Prompt change, new gold, retrain** | **Top-loaded gold slides 78% → 1%** | **The "model bug" was a contract bug** |
 | 11 | v3 SFT | 135 rows, LoRA rank 16, SFT only | Final model | Prompt frozen byte-for-byte for serving |
 
-**In three lines:** I fine-tuned Qwen3.6-35B-A3B with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, and a float DPO run cut single-sample failures from 11 to 7. Two days later the defect turned out to be in the instruction the training targets were written under, and a prompt fix took top-loading in the gold slides from 78% to 1%.
+**In three lines:** I fine-tuned Qwen3.6-35B-A3B with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, and a float DPO run cut single-sample failures. Two days later the defect turned out to be in the instruction the training targets were written under, and a prompt fix took top-loading in the gold slides from 78% to 1%. The integration merged behind a feature flag that stayed off, and a later rewrite removed it.
 
 ---
 
@@ -55,7 +55,7 @@ Why train a model instead of prompting a frontier one per slide? Consistency ins
 3. pass the candidates through a **float gate** (below), a **no-drop check** (every content string must survive into the HTML) and a cheap text-only judge,
 4. route each one: accept, rescue a borderline one, or reject.
 
-The first round accepted 5 slides, 4 of them designer-grade. Scaled up, it took the clean set from 28 to **93** slides across six cells, after a "borderline rescue" path fixed grid layouts being starved out.
+The first round accepted 5 slides, 4 of them designer-grade. Scaled up, it took the clean set from 25 slides (28 before the float audit below moved 3 out) to **93** across six cells, after a "borderline rescue" path fixed grid layouts being starved out.
 
 ---
 
@@ -89,7 +89,7 @@ The next day, a later checkpoint (step 80) went through the target editor's HTML
 
 Preference training still looked like the principled fix for float. I harvested **92 same-input pairs** (one filled layout, one floated layout, same spec) and ran DPO from the step-80 checkpoint: β 0.1, LR 1e-5, LoRA rank 32.
 
-It helped. On the held-out set, single-sample float failures went from **11 to 7**, clean slides under best-of-6 went from **8 to 11**, and best-of-6 had **0 failures** on the 14 held-out slides. That checkpoint became the champion.
+It helped. On the held-out set, single-sample float failures went from **11 to 7** (my records don't keep the denominator for this count or for the 65% → 58% below), clean slides under best-of-6 went from **8 to 11**, and best-of-6 had **0 failures** on the 14 held-out slides. That checkpoint became the champion.
 
 Then I pushed further, aiming to make single samples good enough that best-of-3 could replace best-of-6: **138 pairs**, the 92 plus 46 from the model's own samples. That run overfit. The held-out single-sample pass rate fell from **65% to 58%**, so I dropped it and kept the 92-pair champion.
 
@@ -153,6 +153,8 @@ Integration surfaced a whole class of train/serve skew. Each one would have quie
 - **Image slots** rendered as 0×0 until filled, so image slides scored as empty. Scoring now fills the slot with a placeholder first.
 - **The picker preferred the worst slide.** When no candidate passed every gate, the first ranking used raw vertical fill as its last key, so it chose the *most overflowing* slide (fill > 1.0 means content clipped off the frame). Adding a no-overflow key and ranking by distance from the band fixed it.
 - **Training-record index.** The record of which candidate won indexed the filtered pool, not the stored candidate list, so it would have credited the wrong slide as the winner.
+
+**Status.** The integration merged behind a feature flag that stayed off, and a later rewrite of the slide pipeline removed it.
 
 ---
 

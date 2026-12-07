@@ -263,7 +263,7 @@ A deliberate simplification: **agent actions do not affect market prices**. This
 
 The static vs neural comparison tells the story. SFT v3 scored 0.399 on static replay but 0.417 on neural. Performance *improved* on the harder, stochastic environment -- because the neural environment surfaces patterns that static replay hides. Every episode generates unique price trajectories. The agent can't memorize its way to a high score. It must develop transferable trading intuition.
 
-When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the score jumped to 0.537 -- a 79% improvement over baseline. The same GRPO approach had failed repeatedly against static replay. The environment was the bottleneck, not the training algorithm.
+When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the score jumped to 0.537 -- an 80% improvement over the base model's 0.298 on the same neural environment. The same GRPO approach had failed repeatedly against static replay. The environment was the bottleneck, not the training algorithm.
 
 ---
 
@@ -295,4 +295,4 @@ What I'd tell someone building an RL environment for LLM agents:
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/stock-trader-env)
 - **Market data (264K rows, 109 stocks)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-market-data)
 - **World model validation**: [results/comparison_results.png](https://github.com/sarthakbiswas97/stock-trader-env/tree/main/results)
-- **Next post**: [From 0.300 to 0.537 -- 15 Experiments Training an LLM Stock Trader](/blog/training-llm-stock-trader-sft-grpo)
+- **Next post**: [From 0.298 to 0.537 -- 15 Experiments Training an LLM Stock Trader](/blog/training-llm-stock-trader-sft-grpo)

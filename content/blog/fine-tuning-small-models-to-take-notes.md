@@ -1,5 +1,5 @@
 ---
-title: "Fine-Tuning Small Models to Take Notes: Hard Errors 28% → 11%"
+title: "Small Models That Take Notes: Whole-Document Reading Took Late-Fact Recall 1% → 32%"
 excerpt: "A 230M LFM in June, then about 20 LoRA fine-tunes to an FP8 Qwen3.5-4B in November. The graders that lied, the dev loss that lied, a blind 7-arm bake-off, a pre-registered eval, and why two days of code beat three rounds of training data."
 date: "2026-12-01"
 tags: ["post-training", "lora", "distillation", "evals", "qwen", "fp8", "vllm"]
@@ -26,7 +26,7 @@ Here's the line of models, in order. Like last time, the failures did most of th
 | 13 | **Final notes model** | Qwen3.5-4B | 2,942 | fakes 7/64 → **0/64 with code guards** | Final model: notes judged ready |
 | 14 | Final notes model, FP8 | -- | data-free | blind read +1.7 pts [0, 5] | Inside pre-set gates, 2 exceptions ruled after |
 
-**In three lines:** LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data cut documents with a hard factual error from 28% to 11% on a blind read. A pre-registered eval showed whole-document reading adds 30 points of late-fact recall (p = 1.5e-11). Notes from the final model lifted downstream question-answering from 56% to 93% correct.
+**In three lines:** A pre-registered eval showed that reading the whole document, not just its first part, raised late-fact recall from 1% to 32% for the same 4B model (+30 points, p = 1.5e-11), and that set how the model reads. LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data gave a 4B synopsis model that cut documents with a hard factual error from 28% to 11% on a blind read; the final notes model gave some of that back but lifted downstream question-answering from 56% to 93% correct. It runs on staging in FP8 and hasn't been promoted to production.
 
 The November line, about 20 fine-tune runs on Qwen3.5 and LFM bases, cost $117 in metered GPU and API spend, data generation and eval serving included. Most runs cost $1–4 on a single H100.
 
@@ -136,7 +136,7 @@ So I built **a new eval** around the planner:
 - **Writers from other model families** than the student (Qwen) and the judge, so nobody shares a style: two small open-weights models, picked by a writer probe. They wrote 14/20 and 5/20 clean documents; a third candidate managed 1/20.
 - **Every code check is mutation-tested.** Break the check on purpose; it must fail.
 - **Contamination bound**: 8-gram share under 5% against all 14,147 training rows (measured maximum about 1%).
-- **Pre-registration frozen by hash** before any arm was scored, with bars set in advance: at least +5 points on late-fact recall, non-inferior within 2 points elsewhere, guardrails no worse by more than 2.
+- **Pre-registration frozen by hash** before any arm was scored, with bars set in advance: at least +5 points on late-fact recall, non-inferior within 2 points on overall recall, guardrails no worse by more than 2.
 - **Bounding arms** so a metric can't reward nonsense: an oracle (603/603), empty output, copy-first-300, copy-last-300, wrong-document.
 - **An A/A arm**, because I'd found that temperature 0 isn't deterministic: 4 of 15 identical prompts gave different outputs under server batching.
 - **Statistics**: paired document bootstrap (2,000 resamples) plus an exact sign test.
@@ -149,7 +149,7 @@ Result on the pre-registered hard set (174 documents), same 4B model in both arm
 | **Whole document** | **31.5% (51/162)** | **4.6%** |
 | Difference | **+30.2 pts [22.4, 37.6], 37 documents up, 0 down, p = 1.5e-11** | −2.3 [−5.7, 0.6], guardrail passed |
 
-On the broad set it was non-inferior (+1.7 [−0.7, 4.0]), and the judge made 0 key errors on 977 keys. The honest cost: **early-fact recall dropped 19 points**, because a fixed-length synopsis that now covers the late part of a document has less room for the early part. The audit of the judge agreed 94.67% against a 95% bar, so it missed by one item. I report that rather than round it.
+On the broad set, overall recall was non-inferior as pre-registered (+1.7 [−0.7, 4.0]; the lower bound clears −2), and the judge made 0 key errors on 977 keys. The honest cost (exploratory, not pre-registered): **early-fact recall dropped 19 points**, because a fixed-length synopsis that now covers the late part of a document has less room for the early part. Total recall on those documents was flat (+1.5 [−4.5, 7.4]): whole-document reading moved facts, it didn't add them. The audit of the judge agreed 94.67% against a 95% bar, so it missed by one item. I report that rather than round it.
 
 I adopted whole-document reading.
 
@@ -232,9 +232,9 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 3. **Drop bad rows, never mask them.** Masking a required field on 41% of rows taught the model the field was optional.
 4. **Check what the teacher's constraints do to the student.** A 200-character grammar cap on the teacher became a truncation habit in the student.
 5. **Mark row types.** If map, reduce and single-document rows share one frame, the model averages them.
-6. **Pre-register, with bounding arms and an A/A arm.** And report the misses honestly: early recall −19, an audit at 94.67% against 95%.
+6. **Pre-register, with bounding arms and an A/A arm.** And report the misses honestly: early recall −19 (exploratory, not pre-registered), an audit at 94.67% against 95%.
 7. **Measure per claim, not just per document,** when models write different amounts.
 8. **Know when code beats data.** Past a generator's ceiling, a guard that runs on every output beat another paid data round.
-9. **Model the hardware before renting it,** especially for hybrid architectures where the recurrent state, not the weights, dominates decode.
+9. **Model the hardware before renting it,** especially for hybrid architectures, where a large recurrent state means halving the weights doesn't halve decode time.
 
-The headline number is 28% → 11% hard errors on a blind read. The thing I'd keep from this project is the process behind it: graders that are tested, data with its own answer key, bars set before results, and the discipline to report the times a model passed with a caveat.
+The headline numbers are late-fact recall 1% → 32% from whole-document reading on a pre-registered eval, and 28% → 11% hard errors for the 4B synopsis model on a blind read. The thing I'd keep from this project is the process behind it: graders that are tested, data with its own answer key, bars set before results, and the discipline to report the times a model passed with a caveat.

@@ -32,7 +32,7 @@ The first thing I tried was the simplest possible approach: for every (pickup, d
 
 Result: **296.7 seconds MAE**. That beats XGBoost (351s) by 15% with zero machine learning.
 
-This told me two things. First, the dominant signal is the pickup-dropoff pair itself. A trip from zone 236 to zone 237 takes roughly 600 seconds regardless of time, day, or model complexity. Second, everything else -- time of day, neural networks, ensemble methods -- is refinement on top of this foundation.
+This told me two things. First, the dominant signal is the pickup-dropoff pair itself. Knowing where a trip starts and ends gets you most of the way, before any model complexity. Second, everything else -- time of day, neural networks, ensemble methods -- is refinement on top of this foundation.
 
 ### Bayesian Shrinkage
 
@@ -71,7 +71,7 @@ I split the day into 6 traffic regimes:
 
 For each (pickup, dropoff, time_bucket) triplet, I computed Bayesian-smoothed mean and median durations. The temporal prior count is 10 (lighter than the pair-level 20) because splitting by time bucket makes the data sparser.
 
-Time-bucketed pair mean alone scored **277.9s** -- a 25-second improvement over the flat pair median, and 21% below the XGBoost baseline. Still no machine learning.
+Time-bucketed pair mean alone scored **277.9s** -- an 18.8-second improvement over the flat pair median, and 21% below the XGBoost baseline. Still no machine learning.
 
 ### The Full Feature Set
 
@@ -134,9 +134,9 @@ A few design decisions that mattered:
 
 **OneCycleLR with warmup.** Learning rate warms from 2e-5 to 5e-4 over the first 10% of training, then cosine decays to 5e-7. The warmup is essential -- without it, randomly initialized embeddings produce extreme gradients that cause NaN loss on epoch 1. I learned this the hard way when CosineAnnealingLR without warmup crashed immediately.
 
-Training: Huber loss (delta=300), AdamW (weight_decay=1e-4), batch size 8192, gradient clipping (max_norm=1.0), full 37M training rows.
+Training: L1 loss, AdamW (weight_decay=1e-4), batch size 8192, gradient clipping (max_norm=1.0), full 37M training rows.
 
-Score: **272.1s** at epoch 4, early stopped at epoch 7.
+Score: **272.1s** at epoch 4 (MAE on a 50K-row dev sample, as are the v2-v4b scores below), early stopped at epoch 7.
 
 ---
 
@@ -215,7 +215,7 @@ Not everything I tried helped. Some experiments made things actively worse:
 
 **Removing month features.** The eval set is December. Month features are constant for a single month, so I expected removing them to clean up the signal. Instead, 13-second regression. The training data spans all of 2023 -- the model needs seasonal signal to learn that zone embeddings should account for summer versus winter traffic patterns, even if the eval month is fixed.
 
-**Log-target with Huber loss.** The duration distribution is right-skewed (median 729s, mean 989s). Training on log-transformed targets should help with skew. But Huber loss with delta=300 in log-space is effectively pure MSE -- log(300) is about 5.7, and almost all log-transformed durations are below that, so the delta threshold never triggers. The loss function wasn't doing what I thought it was doing. Loss-metric mismatch.
+**Log-target with Huber loss.** The duration distribution is right-skewed (median 729s, mean 989s). Training on log-transformed targets should help with skew. But Huber loss with delta=300 in log-space is effectively pure MSE -- delta applies to the residuals, and in log space residuals are tiny (even a 2x error is ln 2, about 0.69), so every residual falls in the quadratic region and the delta threshold never triggers. The loss function wasn't doing what I thought it was doing. Loss-metric mismatch.
 
 **Deeper networks past v3.** Adding a third residual block, increasing embedding dimensions from 50 to 96, wider hidden layers -- every experiment landed at 264 seconds. The architecture was at its ceiling. More capacity didn't help because the problem wasn't representational power; it was the fundamental limitation of embedding-based interpolation on rare data.
 
