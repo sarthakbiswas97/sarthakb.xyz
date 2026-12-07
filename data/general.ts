@@ -6,7 +6,7 @@ export const user = {
   hero: {
     subtitle: "applied ai engineer",
     userExcerpt:
-      "i post-train small open models, build the evals that decide whether they ship, and the systems that serve them. applied ai engineer at libra ai.",
+      "i post-train open models and build the evals that decide whether they ship. at libra ai: sft took a 32b agent model from 18% to 42% on unseen simulated tasks (p = 2e-5); ~20 lora fine-tunes of a document model, $117 all-in; every self-hosted model on one gpu for 32% lower serving cost.",
   },
   footer: {
     subtitle: "applied ai engineer",

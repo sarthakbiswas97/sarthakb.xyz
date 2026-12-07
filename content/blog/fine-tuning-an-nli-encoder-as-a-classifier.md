@@ -18,7 +18,7 @@ Two small classifiers, one lesson: the number you get on your own sealed eval is
 | 6 | Same, after a blind relabel of the gold | -- | ~76–80% (derived) | 9 of 41 labels overturned |
 | 7 | Suggestion gate: 4,100-param probe on embeddings | 106 | F1 0.947 | Then padding broke it: 93% of positives suppressed |
 
-**In three lines:** reusing an NLI model's entailment head as the classifier turned 90 labelled threads into a 40/41 model in 77 seconds on a laptop. The gap to the LLM baseline wasn't significant (McNemar p = 1.0), and a blind relabel overturned 9 of the 41 gold labels. And a padding experiment showed an embedding-probe classifier was reading the length and topic of its input, not the cue it was trained for.
+**In three lines:** reusing an NLI model's entailment head as the classifier turned 90 labelled threads into a 40/41 model in 77 seconds on a laptop. The gap to the LLM baseline wasn't significant (McNemar p = 1.0), and a blind relabel overturned 9 of the 41 gold labels. And a padding experiment showed an embedding-probe classifier was reading the length and topic of its input, not the cue it was trained for. The classifier went out in shadow only, deciding nothing, and the reviewed real-traffic sample it needed was never collected.
 
 ---
 
