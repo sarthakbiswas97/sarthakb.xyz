@@ -34,7 +34,7 @@ categorical_feature: [pickup_zone, dropoff_zone]
 
 One important finding: **10 million training rows worked better than 37 million.** On the full dataset, LightGBM built 138-640 trees and scored 267-274s. On a 10M subsample, it built 81 trees and scored 263s. The theory: outlier trips in the full dataset dilute tree splits, making the learned rules noisier. The tree finds cleaner partitions on cleaner data.
 
-Result: **263.1s MAE** with a bias of just **-6.3 seconds**. Compare that to the NN's -106 seconds of bias. The NN systematically underpredicts because it interpolates rare pairs toward the mean. LightGBM doesn't interpolate -- it either has a specific rule for that zone pair or it doesn't.
+Result: **261.7s MAE** on the full 1.23M-row dev set (the figures above, like the NN's 264s, come from smaller dev samples), with a bias of just **-6.3 seconds**. Compare that to the NN, whose bias on rare pairs runs from -112s to -436s by pair-frequency bucket. The NN systematically underpredicts because it interpolates rare pairs toward the mean. LightGBM doesn't interpolate -- it either has a specific rule for that zone pair or it doesn't.
 
 The top features by gain: `pair_mean_smoothed`, `dropoff_zone`, `pickup_zone`, `pair_median`, `pair_std`. Zone IDs are in the top 3 -- the tree is directly learning zone-level patterns that the NN handles through embeddings.
 
@@ -98,10 +98,10 @@ The original FT-Transformer from the paper uses d_token=128, 3 layers, 8 heads -
 
 | Dimension | Original | Optimized | Savings |
 |-----------|----------|-----------|---------|
-| d_token | 128 | 96 | -25% (attention is O(d^2)) |
+| d_token | 128 | 96 | -25% width, about -44% compute (linear layers scale with d^2) |
 | Layers | 3 | 2 | -33% compute |
 | Heads | 8 | 4 | Richer per-head (24-dim vs 16-dim) |
-| FFN multiplier | 4/3 | 1.0 | -44% FFN parameters |
+| FFN multiplier | 4/3 | 1.0 | -25% FFN width (about -58% FFN parameters with the smaller d_token) |
 | **Total params** | **406K** | **169K** | **-58%** |
 
 The surprising result: the smaller model scored **267s** versus the larger model's **287s**. Actually *better*. With 10M training rows, the 406K parameter model was overfitting -- 2 layers with 169K parameters learned the same patterns without memorizing noise.
@@ -116,15 +116,15 @@ Each model makes different mistakes. That's the entire point of ensembling -- if
 
 | Model | Dev MAE | Bias | What it does well | Where it fails |
 |-------|---------|------|-------------------|----------------|
-| NN | 261.2s | -106s | Smooth interpolation for common routes | Underpredicts rare/long trips |
+| NN | 261.2s | -112s to -436s on rare-pair buckets | Smooth interpolation for common routes | Underpredicts rare/long trips |
 | LightGBM | 261.7s | -6s | Hard partitions on zone IDs, rare pairs | Less precise on common routes |
 | FT-Transformer | 267.0s | -1s | Cross-feature attention, fresh error pattern | Weaker standalone |
 
-The NN is the best single model (261.2s) but has a massive -106 second bias. It systematically underpredicts because embeddings smooth rare pairs toward the mean. LightGBM has nearly zero bias (-6s) because trees partition directly. The FT-Transformer's near-zero bias (-1s) and different architecture provides further error diversity.
+The NN is the best single model (261.2s) but has a large negative bias on rare pairs (-112s to -436s across the rare-pair frequency buckets in the previous post). It systematically underpredicts because embeddings smooth rare pairs toward the mean. LightGBM has nearly zero bias (-6s) because trees partition directly. The FT-Transformer's near-zero bias (-1s) and different architecture provides further error diversity.
 
-When you average predictions: NN's -106s bias partially cancels with LightGBM's -6s. The ensemble bias drops to -43s -- not zero, but cut in half.
+When you average predictions: the NN's negative bias is diluted by averaging with LightGBM's near-zero -6s, so the ensemble's bias is smaller than the NN's -- not zero, but reduced.
 
-Error correlation between NN and LightGBM is 0.938 -- they agree on 94% of predictions. The 6% where they disagree is where the ensemble wins. That's enough for an 8-second improvement.
+Error correlation between NN and LightGBM is 0.938 -- their errors are highly correlated, so they mostly fail on the same trips. The ensemble's gain comes from the part of the errors they don't share. That's enough for a 6-second improvement (261.2s to 255.0s).
 
 ---
 
@@ -175,7 +175,7 @@ I exported the FT-Transformer to ONNX format. ONNX Runtime provides:
 - **Python dispatch elimination**: The entire model runs as a C++ graph, no Python interpreter in the loop
 - **CPU-specific kernels**: Optimized attention implementation for the target CPU
 
-The export is straightforward -- trace the model with example inputs, save the ONNX graph, load it with ONNX Runtime's `InferenceSession`:
+The export is straightforward -- trace the model with example inputs, save the ONNX graph, and load it with ONNX Runtime's `InferenceSession`.
 
 After ONNX export:
 
@@ -197,15 +197,17 @@ I also evaluated INT8 dynamic quantization (`torch.ao.quantization.quantize_dyna
 
 ![MAE progression from baseline to final ensemble](/blog/eta-progression.png)
 
+The chart's single-model bars come from the smaller dev samples; the table uses the full dev set.
+
 | Method | Dev MAE | vs Baseline |
 |--------|---------|-------------|
 | XGBoost baseline | 351s | -- |
 | Zone-pair median (no ML) | 297s | -15% |
-| Neural net v4b (best single) | 264s | -25% |
-| NN + LightGBM (2 models) | 254s | -28% |
+| Neural net v4b (best single) | 261s | -26% |
+| NN + LightGBM (2 models) | 255s | -27% |
 | **NN + LGBM + FT (3 models)** | **253s** | **-28%** |
 
-Total model weights: 6.3 MB (NN 2.3 MB + LightGBM 2.4 MB + FT-Transformer 1.6 MB). Docker image: 1.4 GB. Inference: ~4ms.
+Total model weights: 5.4 MB (NN 2.3 MB + LightGBM 2.4 MB + FT-Transformer 0.67 MB). Docker image: 1.4 GB. Inference: ~4ms.
 
 Every constraint met with room to spare.
 

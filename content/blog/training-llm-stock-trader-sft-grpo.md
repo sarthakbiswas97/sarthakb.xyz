@@ -1,5 +1,5 @@
 ---
-title: "From 0.300 to 0.537 — 15 Experiments Training an LLM Stock Trader with SFT and GRPO"
+title: "From 0.298 to 0.537 — 15 Experiments Training an LLM Stock Trader with SFT and GRPO"
 excerpt: "15 models. 4 disasters. A complete experiment log of training a 7B LLM to trade stocks using supervised fine-tuning and Group Relative Policy Optimization — what worked, what broke, and why."
 date: "2026-05-04"
 tags: ["reinforcement-learning", "llm", "sft", "grpo", "deepseek", "fine-tuning"]
@@ -34,7 +34,7 @@ The code is on [GitHub](https://github.com/sarthakbiswas97/stock-trader-env). Al
 
 ## The Baseline Problem
 
-The base model is [DeepSeek-R1-Distill-Qwen-7B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B) -- MIT licensed, Qwen architecture, with reasoning capability distilled from DeepSeek-R1. It scores 0.300 on the environment, which is the HOLD floor -- the exact score you get by doing absolutely nothing.
+The base model is [DeepSeek-R1-Distill-Qwen-7B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B) -- MIT licensed, Qwen architecture, with reasoning capability distilled from DeepSeek-R1. It scores 0.300 on static replay (0.298 on the neural environment), which is the HOLD floor -- the exact score you get by doing absolutely nothing.
 
 The problem isn't that DeepSeek can't reason about markets. It actually writes thoughtful analysis paragraphs when given market data. The problem is it never outputs a clean `BUY` or `SELL` action. It generates long text that the action parser can't extract a valid action from, so every step defaults to HOLD. SFT is necessary just to teach the output format.
 
@@ -90,7 +90,7 @@ Markets cycle through regimes: strong bull, mild bull, sideways, mild bear, stro
 
 ### Reverse Distillation
 
-This was the biggest change. Instead of template reasoning ("RSI below 30, therefore BUY"), I used GPT-4o-mini to generate causal reasoning chains from the oracle labels -- what I'm calling reverse distillation, following the approach from the Trading-R1 paper.
+This was the biggest change. Instead of template reasoning ("RSI below 30, therefore BUY"), I used a small hosted LLM to generate causal reasoning chains from the oracle labels -- what I'm calling reverse distillation, following the approach from the Trading-R1 paper.
 
 The key: start with the correct action and generate the reasoning backwards. Given that the correct action is BUY, explain *why* based on the current market context. This produces reasoning like:
 
@@ -100,9 +100,9 @@ Compare this to the v2 template: "RSI is below 30. MACD shows bullish crossover.
 
 The distilled reasoning handles conflicting signals, acknowledges risk factors, and explains trade-offs. It teaches the model to *think* about the decision, not just pattern-match indicators to actions.
 
-Quality metrics across the [10,000 generated examples](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3): 100% include structured reasoning, 95% mention risk factors, 99.6% correctly resolve conflicting indicator signals.
+Quality metrics across the [~11K generated training examples](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3): 100% include structured reasoning, 95% mention risk factors, 99.6% correctly resolve conflicting indicator signals.
 
-10,000 examples instead of 40,000. Quality over quantity. This aligns with the [LIMA finding](https://arxiv.org/abs/2305.11206) -- a small amount of carefully curated data can outperform orders of magnitude more formulaic data when the goal is behavioral alignment.
+~11,000 examples instead of 40,000. Quality over quantity. This aligns with the [LIMA finding](https://arxiv.org/abs/2305.11206) -- a small amount of carefully curated data can outperform orders of magnitude more formulaic data when the goal is behavioral alignment.
 
 ---
 
@@ -187,7 +187,7 @@ Inspired by Pikus et al.'s "Hard Examples Are All You Need," I trained on the mo
 
 The training metrics looked fantastic. Action distribution: 59% HOLD, 25% BUY, 16% SELL -- the best I'd ever seen. Reward curves were climbing steadily. Everything the dashboard showed said this was working.
 
-Eval score: **0.301**. Worse than the untrained base model.
+Eval score: **0.301**. Right back at the 0.300 do-nothing floor, no better than the untrained base model.
 
 KL divergence had climbed to 4.2. The model drifted so far from its SFT initialization that it forgot how to trade entirely. It still produced well-formatted responses. It still referenced indicators. But its actions bore no meaningful relationship to the market context. The reasoning looked coherent and the decisions were random.
 
@@ -207,8 +207,8 @@ I went back to SFT but changed everything about the approach. The training confi
 |-----------|---------------------|----------------------|
 | Learning rate | 2e-5 | 5e-6 (4x lower) |
 | LoRA rank | r=64 (all modules) | r=16 (q/k/v/o only) |
-| Trainable params | ~40M | ~10M |
-| Training data | 40K template examples | 10K distilled reasoning |
+| Trainable params | ~161M | ~10M |
+| Training data | 40K template examples | ~11K distilled reasoning |
 | Data quality | Template reasoning | Reverse-distilled causal chains |
 
 The principle: SFT should *add* capability, not *replace* knowledge. Smaller adapter means less capacity to overwrite the base model. Lower learning rate means gentler updates. Targeting only attention layers (not FFN) preserves the model's factual knowledge while steering its attention patterns.
@@ -225,7 +225,7 @@ After this, I always picked checkpoints by task score, never by training loss. T
 
 ## RAFT: The Middle Ground (Score: 0.360/0.399)
 
-RAFT (Reinforcement Learning from Task Feedback, or Rejection-sampling Fine-Tuning) sits between SFT and GRPO. The idea: run the current model against the environment, collect episodes where it performed well (score > 0.5), and retrain on those successful trajectories. Self-play with a quality filter.
+RAFT (Reward rAnked FineTuning, a form of rejection-sampling fine-tuning) sits between SFT and GRPO. The idea: run the current model against the environment, collect episodes where it performed well (score > 0.5), and retrain on those successful trajectories. Self-play with a quality filter.
 
 Using SFT v3 as the base model, I ran 100 episodes against the neural environment:
 - Mean score: 0.380
@@ -274,7 +274,7 @@ Each fix directly addresses a previous failure:
 
 The [GRPO neural model](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model) scored **0.537 on the neural environment** and 0.470 on static replay. KL stayed under 0.35 the entire run. No catastrophe. No collapse.
 
-That's a **79% improvement** over the base model on the neural environment. For the first time, RL actually helped instead of hurting.
+That's an **80% improvement** over the base model on the neural environment. For the first time, RL actually helped instead of hurting.
 
 ![Training curves: score progression, SFT loss, GRPO KL divergence, trading reward](/blog/training-curves-final.png)
 
@@ -338,7 +338,7 @@ Patterns that emerged across 15 experiments:
 
 **Don't run long RL training.** Shorter runs with stronger KL constraint (beta=0.05) beat longer runs with weaker constraint (beta=0.01). 300 steps with checkpoints every 50 is better than 1000 steps and hoping for the best. KL drift is cumulative and largely irreversible within a single run.
 
-**Don't use more data when you need better data.** 10K distilled examples beat 40K templates. The LIMA finding holds in domain-specific settings too. If your model is doing the wrong thing, the answer is rarely "train on more examples of the same quality." It's "train on fewer examples of higher quality."
+**Don't use more data when you need better data.** ~11K distilled examples beat 40K templates. The LIMA finding holds in domain-specific settings too. If your model is doing the wrong thing, the answer is rarely "train on more examples of the same quality." It's "train on fewer examples of higher quality."
 
 **Don't expect RAFT to replace SFT or GRPO.** RAFT sits in a narrow sweet spot: the model must be good enough to generate some winners, but not so good that the winners don't teach it anything new. If your win rate is below 20%, do more SFT first. If it's above 50%, move to GRPO.
 
@@ -346,7 +346,7 @@ Patterns that emerged across 15 experiments:
 
 ## The Bigger Picture
 
-The same 7B model went from 0.300 (useless) to 0.537 (actually trading) not because the model architecture changed, but because the training data, the reward function, and the environment evolved alongside it.
+The same 7B model went from 0.298 (useless) to 0.537 (actually trading) on the neural environment, not because the model architecture changed, but because the training data, the reward function, and the environment evolved alongside it.
 
 The training pipeline is: SFT (learn format and reasoning) → RAFT (optional, reinforce good behavior) → GRPO (learn from reward signal in a stochastic environment). Each stage depends on the previous one succeeding. Skip SFT and GRPO has nothing to work with. Skip the neural environment and GRPO learns to memorize instead of generalize.
 
@@ -358,7 +358,7 @@ The same pattern applies beyond trading. Any domain where you can define a verif
 
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/stock-trader-env)
 - **Best model (GRPO neural, 0.537)**: [HuggingFace](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model)
-- **SFT v3 training data (10K distilled)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3)
+- **SFT v3 training data (~11K distilled)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3)
 - **Market data (264K rows, 109 stocks)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-market-data)
 - **All models**: [HuggingFace profile](https://huggingface.co/sarthakbiswas)
 - **Training logs and eval JSONs**: [results/](https://github.com/sarthakbiswas97/stock-trader-env/tree/main/results)
