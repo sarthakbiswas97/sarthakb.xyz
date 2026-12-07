@@ -1,6 +1,7 @@
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { projects } from "@/data/projects";
+import { projectMonthDateTime } from "@/lib/dates";
 import Button from "@/components/ui/button";
 import { pageMetadata } from "@/config/siteConfig";
 
@@ -37,7 +38,7 @@ export default function ProjectsPage() {
                 {project.name}
               </h2>
               <div className="flex flex-col md:flex-row md:items-center gap-4 text-sm text-foreground/70">
-                <time>{project.date}</time>
+                <time dateTime={projectMonthDateTime(project.date)}>{project.date}</time>
                 <div className="flex flex-wrap gap-2">
                   {project.technologies?.map((tag: string) => (
                     <span

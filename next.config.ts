@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { projects } from "./data/projects";
 
 const nextConfig: NextConfig = {
   images: {
@@ -16,6 +17,14 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
       },
     ],
+  },
+  // Project pages used to live at numeric ids (/projects/1); keep old links working.
+  async redirects() {
+    return projects.map((project) => ({
+      source: `/projects/${project.id}`,
+      destination: `/projects/${project.slug}`,
+      permanent: true,
+    }));
   },
   async rewrites() {
     return [

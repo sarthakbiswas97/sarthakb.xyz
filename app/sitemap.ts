@@ -3,23 +3,7 @@ import { siteConfig } from "@/config/siteConfig";
 import { getAllPostsMeta } from "@/lib/blog";
 import { projects } from "@/data/projects";
 import { work } from "@/data/work";
-
-const MONTHS = [
-  "january", "february", "march", "april", "may", "june",
-  "july", "august", "september", "october", "november", "december",
-] as const;
-
-/**
- * Project dates are written as "april, 2026"; they mean the first of that month, in UTC.
- */
-function parseProjectMonth(date: string): Date {
-  const [month, year] = date.split(",").map((part) => part.trim().toLowerCase());
-  const monthIndex = MONTHS.indexOf(month as (typeof MONTHS)[number]);
-  if (monthIndex === -1 || !/^\d{4}$/.test(year ?? "")) {
-    throw new Error(`Project date "${date}" is not in the "month, yyyy" form`);
-  }
-  return new Date(Date.UTC(Number(year), monthIndex, 1));
-}
+import { parseProjectMonth } from "@/lib/dates";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteConfig.url;
@@ -42,7 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const latestProjectDate = new Date(Math.max(...projectDates.map((date) => date.getTime())));
 
   const projectPages = projects.map((project, index) => ({
-    url: `${baseUrl}/projects/${project.id}`,
+    url: `${baseUrl}/projects/${project.slug}`,
     lastModified: projectDates[index],
     changeFrequency: "monthly" as const,
     priority: 0.6,

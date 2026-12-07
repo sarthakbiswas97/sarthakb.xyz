@@ -39,7 +39,7 @@ export default function HomeProjects() {
         {projects.map((project) => (
           <Link
             key={project.id}
-            href={`/projects/${project.id}`}
+            href={`/projects/${project.slug}`}
             className="block table-border py-3"
           >
             <div className="flex items-baseline justify-between">

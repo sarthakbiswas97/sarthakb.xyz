@@ -1,5 +1,6 @@
 export type Project = {
   id: number;
+  slug: string;
   name: string;
   type: string;
   date: string;
@@ -29,6 +30,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     id: 4,
+    slug: "llm-stock-trader",
     name: "llm stock trader, fine-tuning & rl alignment",
     date: "april, 2026",
     type: "ml/fine-tuning",
@@ -106,6 +108,7 @@ export const projects: Project[] = [
   },
   {
     id: 1,
+    slug: "stock-trader-rl-environment",
     name: "stock trader rl environment",
     date: "april, 2026",
     type: "rl/ml",
@@ -201,6 +204,7 @@ export const projects: Project[] = [
   },
   {
     id: 2,
+    slug: "eta-prediction-engine",
     name: "eta prediction engine",
     date: "may, 2026",
     type: "ml/deep learning",
@@ -298,6 +302,7 @@ export const projects: Project[] = [
   },
   {
     id: 3,
+    slug: "autonomous-trader-agent",
     name: "autonomous trader agent",
     date: "march, 2026",
     type: "ml/quant",
@@ -394,6 +399,7 @@ export const projects: Project[] = [
   },
   {
     id: 5,
+    slug: "rag-system",
     name: "rag system",
     date: "may, 2026",
     type: "ml/nlp",

@@ -82,7 +82,7 @@ export default async function BlogPage({
             {post.title}
           </h1>
           <div className="flex flex-col md:flex-row md:items-center gap-4 text-sm text-foreground/70">
-            <time>{post.date}</time>
+            <time dateTime={post.date}>{post.date}</time>
             <div className="flex flex-wrap gap-2">
               {post.tags.map((tag: string) => (
                 <span

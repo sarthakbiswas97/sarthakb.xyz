@@ -45,7 +45,7 @@ export default function WritesPage() {
                 />
               </div>
               <div className="flex items-center gap-4">
-                <time className="shrink-0 whitespace-nowrap text-sm text-foreground/70">{post.date}</time>
+                <time dateTime={post.date} className="shrink-0 whitespace-nowrap text-sm text-foreground/70">{post.date}</time>
                 <div className="flex flex-wrap gap-2">
                   {post.tags.map((tag) => (
                     <span

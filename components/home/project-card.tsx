@@ -9,7 +9,7 @@ export default function HomeProjectCard({
 }) {
   return (
     <Link
-      href={`/projects/${project.id}`}
+      href={`/projects/${project.slug}`}
       className="grid grid-cols-[1fr_2fr_1fr_auto] px-3 group transition-colors duration-200 font-light table-border py-1.5 hover:bg-card"
     >
       <div className="text-sm">{project.date}</div>
