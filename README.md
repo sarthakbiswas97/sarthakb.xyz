@@ -1,6 +1,6 @@
 # sarthakb.xyz
 
-My personal site: selected post-training work, writing, projects and a photo gallery.
+My personal site: experience, writing, projects and a photo gallery.
 Next.js + Tailwind, MIT licensed — see LICENSE.
 
 ## Features
@@ -79,10 +79,9 @@ Most of the personal information is centralized in the data/ and config/ directo
 ### Personal Info
 Update data/general.ts with your name, role and socials.
 
-### Projects, Experience & Work
+### Projects & Experience
 - Edit data/projects.ts to showcase your projects.
 - Edit data/experience.ts to list your professional history.
-- Edit data/work.ts to choose the selected work shown on the home page and at /work.
 - Edit data/skills.ts to highlight your technical expertise.
 - Add Markdown posts to content/blog/.
 

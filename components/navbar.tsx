@@ -55,7 +55,6 @@ export default function Navbar({ isGalleryEnabled }: { isGalleryEnabled: boolean
   const navItems: NavItemEntry[] = [
     { label: "home", link: "/" },
     ...(isGalleryEnabled ? [{ label: "gallery", link: "/gallery" }] : []),
-    { label: "work", link: "/work" },
     { label: "writes", link: "/writes" },
     { label: "resume", link: "/resume/resume.pdf", opensInNewTab: true },
     { label: "linkedin", link: user.socials.linkedin, icon: Linkedin },

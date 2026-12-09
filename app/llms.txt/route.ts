@@ -3,7 +3,6 @@ import { getAllPostsMeta } from "@/lib/blog";
 import { projects } from "@/data/projects";
 import { user } from "@/data/general";
 import { experiences } from "@/data/experience";
-import { work } from "@/data/work";
 
 export function GET() {
   const posts = getAllPostsMeta();
@@ -43,10 +42,6 @@ ${[...experiences]
     )
   )
   .join("\n")}
-
-## Selected Work
-
-${work.map((item) => `- [${item.title}](${siteConfig.url}/blog/${item.slug}) (${item.period}, ${item.result}): ${item.summary}`).join("\n")}
 
 ## Blog Posts
 
