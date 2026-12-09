@@ -16,11 +16,11 @@ Code is on [GitHub](https://github.com/sarthakbiswas97/eta-engine). Pre-trained 
 
 ## The Problem
 
-Predict how long a NYC taxi trip will take, given four fields: pickup zone, dropoff zone, request timestamp, and passenger count. That's it. 37 million trips from 2023. The challenge scores Mean Absolute Error on a held-out 2024 winter-holiday eval set; every number in these two posts is on my dev split of the 2023 data (a 50K-row sample or the full 1.23M rows, as labeled), not on that eval set.
+Predict how long a NYC taxi trip will take, given four fields: pickup zone, dropoff zone, request timestamp, and passenger count. That's it. 37 million trips from 2023. The challenge scores Mean Absolute Error on a hidden 2024 winter-holiday eval set; every number in these two posts is on the challenge's Dev set (the last two weeks of 2023; a 50K-row sample or the full 1.23M rows, as labeled), not on that eval set.
 
 Constraints: inference under 200ms per request on CPU. Docker image under 2.5GB. No external API calls. No 2024 data in training.
 
-The challenge provided an XGBoost baseline at 351 seconds MAE. The question was how far below that I could get.
+The challenge provided an XGBoost baseline at 351 seconds MAE on that Dev set (367 seconds on the hidden eval set). The question was how far below that I could get.
 
 ---
 
@@ -184,7 +184,7 @@ Score: **264.3s**, a 0.2-second change on a 50K-row sample, which is within nois
 
 I was stuck at 264 seconds. Multiple architecture changes -- deeper networks, wider layers, larger embeddings -- all converged to the same number. Something structural was limiting the model.
 
-I broke down the error by zone-pair frequency:
+I broke down the error by zone-pair frequency on the full Dev set (this breakdown came from an earlier NN version than the final one):
 
 ![MAE by zone-pair frequency — error explodes for rare pairs](/blog/eta-rare-pair-diagnostic.png)
 
@@ -250,4 +250,4 @@ The [next post](/blog/eta-ensemble-ft-transformer-inference) covers that: LightG
 
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/eta-engine)
 - **Pre-trained models**: [HuggingFace](https://huggingface.co/sarthakbiswas/eta-engine)
-- **Next post**: [Breaking the NN Ceiling — LightGBM, FT-Transformer, and Ensembles](/blog/eta-ensemble-ft-transformer-inference)
+- **Next post**: [Breaking the NN Ceiling — LightGBM, FT-Transformer, and Why Ensembles Work](/blog/eta-ensemble-ft-transformer-inference)

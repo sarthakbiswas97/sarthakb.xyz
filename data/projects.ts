@@ -409,8 +409,8 @@ export const projects: Project[] = [
         title: "verification pipeline",
         items: [
           "nli entailment checking — scores each answer's entailment against the retrieved sources (deberta-v3) before it's returned",
-          "citation validation ensures each cited passage actually supports the claim it's attached to",
-          "multi-signal abstention decider with 6 detection signals — system refuses to answer rather than hallucinate",
+          "citation validation checks that each cited passage supports the claim it's attached to",
+          "multi-signal abstention decider with 6 detection signals — the system abstains when the signals say an answer isn't supported",
           "faithfulness threshold at 0.7, citation support threshold at 0.5 — tunable per deployment",
         ],
       },

@@ -24,7 +24,7 @@ Two small classifiers, one lesson: the number you get on your own sealed eval is
 
 ## The Two Jobs
 
-Both classifiers are gates in front of an LLM call meant to run on every message, where the cost per message should be close to zero:
+Both classifiers are cheap gates meant to stand in for an LLM call, where the cost per call should be close to zero:
 
 - **Is-task:** does this message thread contain a real, delegable piece of work? Binary.
 - **Suggestion gate:** after an assistant turn, should the assistant suggest a next step, or stay quiet? Four classes.
@@ -84,7 +84,7 @@ I re-ran the whole thing months later from the committed kit: same seed, same da
 
 ## Then I Checked the Ruler
 
-40/41 vs 39/41 is the kind of result that gets a model switched on. Before that, two things.
+40/41 vs 39/41 is the kind of result that tempts you to call it done. Before that, two things.
 
 **The statistics.** On the same 41 items, the two systems disagree on exactly 3: the baseline misses 2 tasks the model gets, and the model misses 1 the baseline gets. Exact McNemar p = **1.0**. The 95% Wilson interval for the model's accuracy is [0.874, 0.996]; for the baseline, [0.839, 0.987]. On 41 items, this is not a difference.
 
@@ -94,7 +94,7 @@ Working through the confusion matrices under the broader labels (derived, not me
 
 So I treat every number above as an **internal-consistency check, not proof**. With labels that unreliable, a better score on my own set can't show the model is better. The test that can is a side-by-side comparison on real inputs: run the model next to the baseline, log both verdicts, let the model decide nothing, and have the disagreements reviewed. If the reviewed disagreements favour the model, that is evidence; 40/41 on my own set isn't.
 
-**A comparison bug worth knowing about.** My first side-by-side comparison scored the model against the baseline's *raw* verdict. But the baseline only acts when its confidence is ≥ 0.7, so "baseline says task at 0.64, model says task" was logged as agreement while the *effective* decisions differed. That undercounts disagreements exactly where the baseline is marginal, which is where the comparison matters most. The fix: log the effective decision, compare it against the model's, and keep the raw agreement as a secondary field.
+**A comparison bug worth knowing about.** My first side-by-side comparison scored the model against the baseline's *raw* verdict. But the baseline only acts above a confidence threshold, so "baseline says task just below the threshold, model says task" was logged as agreement while the *effective* decisions differed. That undercounts disagreements exactly where the baseline is marginal, which is where the comparison matters most. The fix: log the effective decision, compare it against the model's, and keep the raw agreement as a secondary field.
 
 ---
 
@@ -114,7 +114,7 @@ The training pairs were at most 141 characters long. Real assistant answers are 
 
 Both directions fail. Unrelated text drags real suggestions to "quiet". Office-like text drags quiet turns to "suggest". The verdict follows whatever dominates the pooled embedding. The probe never learned "is there a suggestion cue in this turn". It learned "does this short pair look like my training pairs".
 
-That killed it as a gate, and changed the design. The replacement idea is a **content-free gate**: train on the LLM baseline's own logged decisions, using metadata about the turn rather than an embedding of its text. That means no embedder, no truncation, no length shift, real-length training data by construction, and drift you can observe.
+That killed it as a gate, and changed the design. The replacement idea is a **content-free gate**: train on the LLM baseline's own decisions, using metadata about the turn rather than an embedding of its text. That means no embedder, no truncation, no length shift, real-length training data by construction, and drift you can observe.
 
 ---
 
@@ -148,4 +148,4 @@ Two more serving bugs were caught before they could matter. Both would have prod
 7. **Compare effective decisions side by side, not raw verdicts.** Thresholds are part of the system you're replacing.
 8. **Make silent failures loud.** API dialects, vector widths, missing pins: each one fails quietly unless the code refuses to guess.
 
-The model I'm proudest of here is a 355M encoder that learned a decision boundary from 90 rows in 77 seconds. The thing I'd keep is the habit of checking the ruler before anyone switches the model on.
+The model I'm proudest of here is a 355M encoder that learned a decision boundary from 90 rows in 77 seconds. The thing I'd keep is the habit of checking the ruler before trusting the model.

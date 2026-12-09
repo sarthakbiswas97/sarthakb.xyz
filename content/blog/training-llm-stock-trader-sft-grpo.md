@@ -276,7 +276,7 @@ The [GRPO neural model](https://huggingface.co/sarthakbiswas/stock-trader-grpo-n
 
 It was the first GRPO run to beat SFT v3 on both. For the first time, RL actually helped instead of hurting.
 
-Two caveats on these numbers. I didn't record how many evaluation episodes sit behind either score. And I didn't record whether the world model's training data excluded the replay test period (2024 H2 through 2026); if it didn't, 0.537 isn't a held-out number. The 0.470 on real-data replay is the one to trust.
+Two caveats on these numbers. The 0.470 is on the held-out replay test split (Jul 2024 to Mar 2026), but it's the mean of only 5 episodes (seeds 42–46; base and SFT v3 were scored on 20), so it's a noisy estimate. And the world model was trained on all dates, including the test period, so 0.537 is not a held-out number. The 0.470 on real-data replay is the one to trust.
 
 
 *Top-left: Score progression across training stages. Top-right: SFT v3 loss curve (best checkpoint at step 200, not step 352). Bottom-left: GRPO KL stayed under 0.35 throughout (previous v3 hit 4.2). Bottom-right: Trading reward over 300 steps.*
