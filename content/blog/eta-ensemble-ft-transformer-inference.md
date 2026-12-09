@@ -14,11 +14,11 @@ Code is on [GitHub](https://github.com/sarthakbiswas97/eta-engine). Pre-trained 
 
 ---
 
-## Why Trees Solve What NNs Can't
+## Why Trees Help Where the NN Struggles
 
 The neural net's error breakdown told the story: 251s MAE on common routes (10K+ trips), 926s on unseen pairs. The problem is structural. Neural networks learn embeddings by averaging over training examples. For a rare zone pair, the individual zone embeddings exist (each zone appears in other pairs), but the specific combination has almost no signal. The model interpolates between what it knows, and what it knows is "average trip."
 
-Gradient-boosted trees work differently. They don't learn embeddings -- they partition the feature space with hard splits. A tree can learn "if pickup_zone=237 AND dropoff_zone=236, predict 612 seconds" directly, without needing to generalize through a continuous embedding space. Zone IDs are native categorical features, not indices into a learned table.
+Gradient-boosted trees work differently. They don't learn embeddings -- they partition the feature space with hard splits. A tree can carve out zones and groups of zones with hard splits instead of smoothing through an embedding space. It can't give a rare pair its own leaf, though: with `min_child_samples: 100`, a pair with fewer than 100 trips can't be isolated, so on rare pairs the tree relies on the pair-statistics features and zone-level splits. Zone IDs are native categorical features, not indices into a learned table.
 
 I trained LightGBM with a straightforward configuration:
 
@@ -34,7 +34,7 @@ categorical_feature: [pickup_zone, dropoff_zone]
 
 One important finding: **10 million training rows worked better than 37 million.** On the full dataset, LightGBM built 138-640 trees and scored 267-274s. On a 10M subsample, it built 81 trees and scored 263s. The theory: outlier trips in the full dataset dilute tree splits, making the learned rules noisier. The tree finds cleaner partitions on cleaner data.
 
-Result: **261.7s MAE** on the full 1.23M-row dev set (the figures above, like the NN's 264s, come from smaller dev samples), with a bias of just **-6.3 seconds**. Compare that to the NN, whose bias on rare pairs runs from -112s to -436s by pair-frequency bucket. The NN systematically underpredicts because it interpolates rare pairs toward the mean. LightGBM doesn't interpolate -- it either has a specific rule for that zone pair or it doesn't.
+Result: **261.7s MAE** on the full 1.23M-row dev set (the figures above, like the NN's 264s, come from smaller dev samples), with a bias of just **-6.3 seconds**. That's an overall figure. The NN's comparable overall bias, from the previous post's breakdown, is about -35s, and on its rare-pair buckets it runs from -112s to -436s because it interpolates rare pairs toward the mean. I don't have the same per-bucket breakdown for LightGBM, so I can't say how much of its lower bias comes from rare pairs.
 
 The top features by gain: `pair_mean_smoothed`, `dropoff_zone`, `pickup_zone`, `pair_median`, `pair_std`. Zone IDs are in the top 3 -- the tree is directly learning zone-level patterns that the NN handles through embeddings.
 
@@ -72,13 +72,13 @@ Result: **27 tokens x 96 dimensions** (24 numerical + 2 categorical + 1 CLS).
 
 The tokens pass through 2 transformer encoder layers, each with 4 attention heads (24 dimensions per head), pre-norm architecture (LayerNorm before attention, not after), and a feed-forward network.
 
-What does the attention learn? I can't see the attention weights directly, but the architecture makes certain interactions natural:
+I didn't inspect the attention weights, so I can't say which interactions it learned. The design lets it learn interactions like these without my coding them:
 
 - `pickup_zone` attends to `dropoff_zone` -- route identity
 - `pair_rarity` attends to `pair_mean` -- how much to trust the statistics
 - `hour_sin` attends to `pair_tb_mean` -- time-of-day adjustment
 
-The model discovers these interactions from the data. I didn't specify them -- unlike the NN where I explicitly computed `pu * do` and `pu - do`.
+Unlike the NN, where I explicitly computed `pu * do` and `pu - do`, none of these are hand-specified.
 
 ### Step 3: Predict
 
@@ -130,7 +130,7 @@ Error correlation between NN and LightGBM is 0.938 -- their errors are highly co
 
 ## Ensemble Weight Optimization
 
-I ran a grid search over weights on the full 1.23 million row dev set:
+I ran a grid search over weights on the full 1.23 million row dev set, the same set the final number is reported on, so 253s is tuned on dev (with two free weights the optimism should be small, but it isn't a held-out score):
 
 ![Ensemble weight optimization — 0.5/0.3/0.2 is the sweet spot](/blog/eta-ensemble-weights.png)
 
@@ -148,7 +148,7 @@ Why not equal weights? The NN is more precise on common routes (which make up 71
 
 The curve is relatively flat between 0.4 and 0.6 for the NN weight. The ensemble is robust to weight perturbation -- a good sign that it's capturing real complementarity, not noise.
 
-Final result: **253 seconds MAE**, 28% below the XGBoost baseline of 351 seconds.
+Final result: **253 seconds MAE** on the dev set, 28% below the XGBoost baseline of 351 seconds.
 
 ---
 
@@ -187,9 +187,9 @@ After ONNX export:
 | FT-Transformer | **8.5ms** | **1.5ms** | **5.7x** |
 | **Total** | **11ms** | **~4ms** | **2.75x** |
 
-5.7x speedup on the FT-Transformer alone, 2.75x on the full ensemble. Total inference: 4ms per request -- 55x faster than the 200ms constraint.
+5.7x speedup on the FT-Transformer alone, 2.75x on the full ensemble. Total inference: ~4ms per request (the components sum to about 3.7ms), about 50x under the 200ms limit.
 
-I also evaluated INT8 dynamic quantization (`torch.ao.quantization.quantize_dynamic`) which would give another 1.5-2x speedup with less than 1 second MAE impact. Skipped it because we were already 55x under the latency constraint -- the optimization had diminishing returns.
+I also evaluated INT8 dynamic quantization (`torch.ao.quantization.quantize_dynamic`) which would give another 1.5-2x speedup with less than 1 second MAE impact. Skipped it because we were already about 50x under the latency constraint -- the optimization had diminishing returns.
 
 ---
 

@@ -209,14 +209,14 @@ export const projects: Project[] = [
     date: "may, 2026",
     type: "ml/deep learning",
     description:
-      "3-model ensemble (neural net + lightgbm + ft-transformer) for eta prediction. trained on 37m trips, achieves 253s mae — 28% better than xgboost baseline, inference under 4ms on cpu.",
+      "3-model ensemble (neural net + lightgbm + ft-transformer) for eta prediction. trained on 37m trips, achieves 253s mae on the dev set — 28% better than the xgboost baseline, inference ~4ms on cpu.",
     contentSections: [
       {
         title: "what it does",
         items: [
           "predicts taxi trip duration given pickup zone, dropoff zone, timestamp, and passenger count using 37 million real yellow taxi trips from 2023",
-          "learns all spatial relationships from trip data via zone embeddings — no external geography, shapefiles, or hardcoded coordinates. if zone ids mapped to a different city, the model would work equally well",
-          "serves predictions in under 4ms on cpu with a 3-model ensemble, packaged in a 1.4 gb docker container",
+          "learns all spatial relationships from trip data via zone embeddings — no external geography, shapefiles, or hardcoded coordinates. the method would carry over to another city's zones if retrained on its trips",
+          "serves predictions in ~4ms on cpu with a 3-model ensemble, packaged in a 1.4 gb docker container",
         ],
       },
       {
@@ -242,8 +242,8 @@ export const projects: Project[] = [
         items: [
           "253s mae — 28% better than xgboost baseline (351s). ensemble reduced mae from 261s (best single model) to 253s",
           "nn: 261.2s (precision on common routes) | lgbm: 261.7s (low bias on rare pairs) | ft: 267.0s (different error pattern, near-zero bias)",
-          "diagnostic-driven tuning identified rare-pair bias as the true bottleneck — no amount of nn tuning could fix it, lightgbm solved it",
-          "inference under 4ms per request via onnx runtime, total model weights 5.4mb (2.3 + 2.4 + 0.67)",
+          "diagnostic-driven tuning identified rare-pair bias as the true bottleneck — none of my nn changes fixed it; adding lightgbm reduced it",
+          "inference ~4ms per request via onnx runtime, total model weights 5.4mb (2.3 + 2.4 + 0.67)",
         ],
       },
     ],
@@ -274,7 +274,7 @@ export const projects: Project[] = [
       {
         title: "learned zone embeddings",
         description:
-          "50-dim embeddings for 266 zones learn spatial relationships purely from trip patterns. no external geography needed — model is transferable to any city with zone ids.",
+          "50-dim embeddings for 266 zones learn spatial relationships purely from trip patterns. no external geography needed — the method would carry over to another city's zones if retrained on its trips.",
       },
       {
         title: "bayesian shrinkage for sparse pairs",
