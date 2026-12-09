@@ -18,13 +18,17 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Project pages used to live at numeric ids (/projects/1); keep old links working.
+  // Keep old links working: project pages used to live at numeric ids (/projects/1),
+  // and the /work page was folded into /writes.
   async redirects() {
-    return projects.map((project) => ({
-      source: `/projects/${project.id}`,
-      destination: `/projects/${project.slug}`,
-      permanent: true,
-    }));
+    return [
+      ...projects.map((project) => ({
+        source: `/projects/${project.id}`,
+        destination: `/projects/${project.slug}`,
+        permanent: true,
+      })),
+      { source: "/work", destination: "/writes", permanent: true },
+    ];
   },
   async rewrites() {
     return [

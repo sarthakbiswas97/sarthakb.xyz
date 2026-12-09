@@ -16,7 +16,7 @@ Code is on [GitHub](https://github.com/sarthakbiswas97/eta-engine). Pre-trained 
 
 ## The Problem
 
-Predict how long a NYC taxi trip will take, given four fields: pickup zone, dropoff zone, request timestamp, and passenger count. That's it. 37 million trips from 2023, scored on Mean Absolute Error against a held-out 2024 winter-holiday eval set.
+Predict how long a NYC taxi trip will take, given four fields: pickup zone, dropoff zone, request timestamp, and passenger count. That's it. 37 million trips from 2023. The challenge scores Mean Absolute Error on a held-out 2024 winter-holiday eval set; every number in these two posts is on my dev split of the 2023 data (a 50K-row sample or the full 1.23M rows, as labeled), not on that eval set.
 
 Constraints: inference under 200ms per request on CPU. Docker image under 2.5GB. No external API calls. No 2024 data in training.
 
@@ -75,7 +75,7 @@ Time-bucketed pair mean alone scored **277.9s** -- an 18.8-second improvement ov
 
 ### The Full Feature Set
 
-In total, I built 24 continuous features across two groups:
+The final model uses 24 continuous features, built up across versions, in two groups:
 
 **Zone-pair statistics (14 features):**
 
@@ -122,7 +122,7 @@ With the features in place, I built a tabular neural network with two branches:
 
 **Zone branch:** Separate learned embeddings for pickup (266 x 50) and dropoff (266 x 50) zones, plus a hash-based pair embedding (16,384 buckets x 16 dimensions). These get concatenated and processed through a 2-layer MLP.
 
-**Continuous branch:** The 24 engineered features, batch-normalized, through a separate 2-layer MLP.
+**Continuous branch:** The engineered continuous features, batch-normalized, through a separate 2-layer MLP.
 
 Both branches output 128-dimensional vectors that get concatenated (256 total) and processed through a combined MLP with residual blocks down to a single duration prediction.
 
@@ -152,7 +152,7 @@ Score: **266.2s** at epoch 5. A 6-second improvement, but the learning curve was
 
 ## v3: Residual Blocks + Embedding Interactions (264.5s)
 
-The feature ceiling was hit in v2 -- I wasn't going to extract much more from the 24 features. So I changed the architecture.
+The feature ceiling was hit in v2 -- I wasn't going to extract much more from these features. So I changed the architecture.
 
 Two additions to the zone branch:
 
@@ -176,7 +176,7 @@ Instead of guessing at more architecture changes, I ran deep diagnostics.
 
 **Pair rarity feature.** I added `pair_rarity = 1 / (1 + log1p(pair_count))`, which gives the model an explicit signal for how much to trust the zone-pair statistics. Value of 1.0 for unseen pairs, 0.08 for common pairs. This lets the model learn to weight its own features differently based on data density.
 
-Score: **264.3s**. The NN ceiling was confirmed.
+Score: **264.3s**, a 0.2-second change on a 50K-row sample, which is within noise. The NN had plateaued.
 
 ---
 
@@ -197,11 +197,11 @@ I broke down the error by zone-pair frequency:
 | 1-10 | 5,001 | 747s | -243s | 2,595s |
 | Unseen | 492 | 926s | -436s | 2,829s |
 
-The pattern is clear. For common routes (10K+ trips), the NN is nearly optimal at 251 seconds MAE. But for rare pairs (1-10 trips), error explodes to 747 seconds. For unseen pairs, it's 926 seconds -- catastrophic.
+The pattern is clear. For common routes (10K+ trips), the NN does well at 251 seconds MAE. But for rare pairs (1-10 trips), error explodes to 747 seconds. For unseen pairs, it's 926 seconds -- catastrophic.
 
 The root cause: neural networks interpolate. Zone embeddings learn representations by averaging over all trips that include each zone. For a rare pair, the embeddings exist (each zone appears in other pairs) but the specific combination has almost no signal. The model defaults to a smoothed average, which systematically underpredicts because rare pairs tend to be long, unusual routes.
 
-No amount of architecture change can fix this. The model needs pair-specific information that doesn't exist in the training data for these routes. A fundamentally different approach was needed -- one that partitions rather than interpolates.
+None of the architecture changes I tried moved this. For these routes there is little pair-specific data for any model, so the question became whether a model with a different inductive bias, one that partitions rather than interpolates, would be less biased on them.
 
 ---
 
@@ -240,7 +240,7 @@ Starting from the 351-second XGBoost baseline:
 - Neural net iterations took it to 264 seconds
 - Total improvement: 25% below baseline
 
-But the diagnostic told me the remaining error lives in the long tail -- rare zone pairs where embeddings have nothing to work with. The neural net is near-optimal for common routes. Breaking through 264 requires a model with a completely different inductive bias -- one that doesn't interpolate.
+But the diagnostic told me the remaining error lives in the long tail -- rare zone pairs where embeddings have nothing to work with. The neural net does well on common routes. Breaking through 264 requires a model with a completely different inductive bias -- one that doesn't interpolate.
 
 The [next post](/blog/eta-ensemble-ft-transformer-inference) covers that: LightGBM for rare pairs, a FT-Transformer built from scratch, ensemble optimization, and ONNX inference that brought latency from 11ms to 4ms.
 

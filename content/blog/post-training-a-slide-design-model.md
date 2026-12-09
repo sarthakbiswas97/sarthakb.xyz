@@ -22,7 +22,7 @@ Here's the week, run by run. The most useful row has no training in it at all.
 | 10 | **Contract fix** | **Prompt change, new gold, retrain** | **Top-loaded gold slides 78% → 1%** | **The "model bug" was a contract bug** |
 | 11 | v3 SFT | 135 rows, LoRA rank 16, SFT only | Final model | Prompt frozen byte-for-byte for serving |
 
-**In three lines:** I fine-tuned Qwen3.6-35B-A3B with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, and a float DPO run cut single-sample failures. Two days later the defect turned out to be in the instruction the training targets were written under, and a prompt fix took top-loading in the gold slides from 78% to 1%. The integration merged behind a feature flag that stayed off, and a later rewrite removed it.
+**In three lines:** I fine-tuned Qwen3.6-35B-A3B with LoRA on Tinker to turn a slide spec into one block of editable HTML. Sampling a few candidates and letting a deterministic layout check pick one took held-out failures from 8 to 0 with no weight change, and a float DPO run cut single-sample failures. Two days later the defect turned out to be in the instruction the training targets were written under, and a prompt fix took top-loading in the gold slides from 78% to 1%.
 
 ---
 
@@ -147,14 +147,12 @@ The system prompt in serving is **byte-identical** to the one the model was trai
 
 Integration surfaced a whole class of train/serve skew. Each one would have quietly degraded the model:
 
-- **Archetypes.** The host app tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
-- **Looks.** Mapping the host app's themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
+- **Archetypes.** The app tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
+- **Looks.** Mapping the app's themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
 - **Fill metric.** Training scored vertical fill as a 1-D band; the serving renderer measured 2-D area coverage. I added a vertical-fill measure so the band meant the same thing in both places.
 - **Image slots** rendered as 0×0 until filled, so image slides scored as empty. Scoring now fills the slot with a placeholder first.
 - **The picker preferred the worst slide.** When no candidate passed every gate, the first ranking used raw vertical fill as its last key, so it chose the *most overflowing* slide (fill > 1.0 means content clipped off the frame). Adding a no-overflow key and ranking by distance from the band fixed it.
 - **Training-record index.** The record of which candidate won indexed the filtered pool, not the stored candidate list, so it would have credited the wrong slide as the winner.
-
-**Status.** The integration merged behind a feature flag that stayed off, and a later rewrite of the slide pipeline removed it.
 
 ---
 

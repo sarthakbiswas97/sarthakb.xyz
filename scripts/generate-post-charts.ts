@@ -232,12 +232,12 @@ const CHARTS: Chart[] = [
   {
     file: "notes-model-bakeoff.png",
     title: "Blind 7-arm bake-off: documents with a hard error",
-    subtitle: "120 documents, blind multi-reader read, same 1,695 training rows (lower is better)",
+    subtitle: "120 documents, blind LLM-reader read; 5 new arms on the same 1,695 rows, 2 grey reference arms on other data (lower is better)",
     max: 50,
     axisLabel: "docs with a hard error",
     bars: [
       { label: "Qwen3.5-4B", sublabel: "chosen", value: 7.6, valueText: "7.6%", tone: "strong" },
-      { label: "First release (2B)", sublabel: "previous", value: 11.7, valueText: "11.7%", tone: "faint" },
+      { label: "First 2B", sublabel: "previous", value: 11.7, valueText: "11.7%", tone: "faint" },
       { label: "Qwen3.5-2B", sublabel: "", value: 17.6, valueText: "17.6%", tone: "mid" },
       { label: "LFM2.5-1.2B", sublabel: "", value: 26.1, valueText: "26.1%", tone: "mid" },
       { label: "Bigger-store 2B", sublabel: "old rows", value: 30.8, valueText: "30.8%", tone: "faint" },

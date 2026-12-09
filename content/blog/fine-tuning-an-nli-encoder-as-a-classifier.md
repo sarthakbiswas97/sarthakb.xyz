@@ -1,6 +1,6 @@
 ---
 title: "Fine-Tuning an NLI Encoder as a 90-Row Classifier: 40/41, and Why I Didn't Trust It"
-excerpt: "Reusing RoBERTa-large-MNLI's entailment head turned 90 labelled examples into a 40/41 classifier in 77 seconds on a laptop. Then a blind relabel overturned 9 of the 41 gold labels, and a padding experiment showed my embedding-probe classifier was reading length, not intent."
+excerpt: "Reusing RoBERTa-large-MNLI's entailment head turned 90 labelled examples into a 40/41 classifier in 77 seconds on a laptop. Then a blind LLM relabel overturned 9 of the 41 gold labels, and a padding experiment showed my embedding-probe classifier was reading length, not intent."
 date: "2026-11-30"
 tags: ["post-training", "nlp", "classification", "evals", "roberta", "embeddings"]
 ogImage: "/blog/og-encoder-classifier.png"
@@ -15,21 +15,21 @@ Two small classifiers, one lesson: the number you get on your own sealed eval is
 | 3 | DistilBERT, fine-tuned | 90 | 90.2% (37/41) | Below the bar |
 | 4 | LLM baseline: a small LLM call | -- | 95.1% (39/41), recall 12/14 | Misses real tasks |
 | 5 | **RoBERTa-large-MNLI, EFL fine-tune** | **90** | **97.6% (40/41), recall 14/14** | **Cleared all three pre-set bars** |
-| 6 | Same, after a blind relabel of the gold | -- | ~76–80% (derived) | 9 of 41 labels overturned |
+| 6 | Same, after a blind LLM relabel of the gold | -- | ~76–80% (derived) | 9 of 41 labels overturned |
 | 7 | Suggestion gate: 4,100-param probe on embeddings | 106 | F1 0.947 | Then padding broke it: 93% of positives suppressed |
 
-**In three lines:** reusing an NLI model's entailment head as the classifier turned 90 labelled threads into a 40/41 model in 77 seconds on a laptop. The gap to the LLM baseline wasn't significant (McNemar p = 1.0), and a blind relabel overturned 9 of the 41 gold labels. And a padding experiment showed an embedding-probe classifier was reading the length and topic of its input, not the cue it was trained for. The classifier went out in shadow only, deciding nothing, and the reviewed real-traffic sample it needed was never collected.
+**In three lines:** reusing an NLI model's entailment head as the classifier turned 90 labelled threads into a 40/41 model in 77 seconds on a laptop. The gap to the LLM baseline wasn't significant (McNemar p = 1.0), and a blind LLM relabel overturned 9 of the 41 gold labels. And a padding experiment showed an embedding-probe classifier was reading the length and topic of its input, not the cue it was trained for. So I treated 40/41 as an internal-consistency check, not proof; only a reviewed comparison on real inputs could show more.
 
 ---
 
 ## The Two Jobs
 
-Both classifiers are gates in front of an LLM call that runs on high-volume, always-on traffic, where the cost per message should be close to zero:
+Both classifiers are gates in front of an LLM call meant to run on every message, where the cost per message should be close to zero:
 
 - **Is-task:** does this message thread contain a real, delegable piece of work? Binary.
 - **Suggestion gate:** after an assistant turn, should the assistant suggest a next step, or stay quiet? Four classes.
 
-The baseline for both was a small LLM call. The plan was to distill that judgment into an encoder, estimated at about 100× cheaper per call, then prove it on real traffic before letting it decide anything.
+The baseline for both was a small LLM call. The plan was to distill that judgment into an encoder, estimated at about 100× cheaper per call, then prove it on real inputs before letting it decide anything.
 
 ---
 
@@ -88,19 +88,19 @@ I re-ran the whole thing months later from the committed kit: same seed, same da
 
 **The statistics.** On the same 41 items, the two systems disagree on exactly 3: the baseline misses 2 tasks the model gets, and the model misses 1 the baseline gets. Exact McNemar p = **1.0**. The 95% Wilson interval for the model's accuracy is [0.874, 0.996]; for the baseline, [0.839, 0.987]. On 41 items, this is not a difference.
 
-**The labels.** A blind second-pass judge relabelled the 41 sealed items without seeing the originals. It overturned **9 of them, all in the same direction**: toward "task". My gold had a narrower definition of "task" than "anything someone must act on". Training data and eval came from the same generator, so they shared that narrow boundary. The model scored 40/41 partly by agreeing with my own definition.
+**The labels.** A blind second-pass LLM judge relabelled the 41 sealed items without seeing the originals. It overturned **9 of them, all in the same direction**: toward "task". My gold had a narrower definition of "task" than "anything someone must act on". Training data and eval came from the same generator, so they shared that narrow boundary. The model scored 40/41 partly by agreeing with my own definition.
 
 Working through the confusion matrices under the broader labels (derived, not measured): the model's task recall falls to about 0.61–0.65 and its accuracy to about 76–80%; the baseline's recall to 0.52 and accuracy to 73%. The ranking survives. The absolute numbers don't.
 
-So I treat every number above as an **internal-consistency check, not proof**. With labels that unreliable, a better score on my own set can't show the model is better. The test that can is a shadow comparison on real traffic: run the model next to the baseline, log both verdicts, let the model decide nothing, and have the disagreements reviewed. If the reviewed disagreements favour the model, that is evidence; 40/41 on my own set isn't.
+So I treat every number above as an **internal-consistency check, not proof**. With labels that unreliable, a better score on my own set can't show the model is better. The test that can is a side-by-side comparison on real inputs: run the model next to the baseline, log both verdicts, let the model decide nothing, and have the disagreements reviewed. If the reviewed disagreements favour the model, that is evidence; 40/41 on my own set isn't.
 
-**A shadow bug worth knowing about.** The first version of the shadow compared the model to the baseline's *raw* verdict. But the baseline only acts when its confidence is ≥ 0.7, so "baseline says task at 0.64, model says task" was logged as agreement while the *effective* decisions differed. That undercounts disagreements exactly where the baseline is marginal, which is where the comparison matters most. The fix: log the effective decision, compare effective against shadow, and keep the raw agreement as a secondary field.
+**A comparison bug worth knowing about.** My first side-by-side comparison scored the model against the baseline's *raw* verdict. But the baseline only acts when its confidence is ≥ 0.7, so "baseline says task at 0.64, model says task" was logged as agreement while the *effective* decisions differed. That undercounts disagreements exactly where the baseline is marginal, which is where the comparison matters most. The fix: log the effective decision, compare it against the model's, and keep the raw agreement as a secondary field.
 
 ---
 
 ## The Suggestion Gate Was Reading Length
 
-The second classifier was even cheaper: a **frozen Qwen3-Embedding-0.6B** (the same embedder used for retrieval) plus a multinomial logistic layer. That's 1,024 × 4 weights and 4 biases, **4,100 parameters**, temperature-calibrated on dev (T = 0.20). Trained on 106 short (user, assistant) pairs, it scored F1 **0.947** on its sealed 58 for "suggest vs stay quiet" (precision 0.90, recall 1.00), and 0.931 on the 4-class version.
+The second classifier was even cheaper: a **frozen Qwen3-Embedding-0.6B** plus a multinomial logistic layer. That's 1,024 × 4 weights and 4 biases, **4,100 parameters**, temperature-calibrated on dev (T = 0.20). Trained on 106 short (user, assistant) pairs, it scored F1 **0.947** on its sealed 58 for "suggest vs stay quiet" (precision 0.90, recall 1.00), and 0.931 on the 4-class version.
 
 The training pairs were at most 141 characters long. Real assistant answers are thousands of characters. So I tested what length does, by padding the assistant text in the sealed set to a target length with text unrelated to the decision:
 
@@ -128,12 +128,12 @@ The client folds it back:
 p_task = softmax_entail / (softmax_entail + softmax_contradiction)
 ```
 
-The decision is unchanged by the fold: both softmax terms share a denominator and exp is monotone, so `p_task > 0.5` exactly when `logit_entail > logit_contradiction`, and a tie gives "not task" in both paths. That's covered by unit tests. Served in fp16 and pinned to a model revision, the TEI lane reproduced **40/41** on the sealed set, the same as the fp32 reference, using about 0.6–0.8 GB of GPU memory. Every move of the serving lane is guarded by a reference capture that fails if any score drifts by more than 0.01.
+The decision is unchanged by the fold: both softmax terms share a denominator and exp is monotone, so `p_task > 0.5` exactly when `logit_entail > logit_contradiction`, and a tie gives "not task" in both paths. That's covered by unit tests. Served in fp16 and pinned to a model revision, the TEI server reproduced **40/41** on the sealed set, the same as the fp32 reference, using about 0.6–0.8 GB of GPU memory. Any change to the serving setup was guarded by a reference capture that fails if any score drifts by more than 0.01.
 
 Two more serving bugs were caught before they could matter. Both would have produced *silent* failures:
 
-- The embedding client for the suggestion gate spoke one API dialect while the serving embedder spoke another. Deployed as-is, every shadow pass would have quietly done nothing, in exactly the environment the real-traffic sample had to come from. The artifact now declares its embedding API, and both dialects were verified to the same confidence (0.9463 vs 0.9465).
-- The serving index used 768-dimension vectors while the probe expected 1,024. A dot product over the shorter vector would have returned confident junk. It now refuses to score on a width mismatch and warns once.
+- The embedding client for the suggestion gate spoke one API dialect while the serving embedder spoke another. As-is, every scoring call would have quietly done nothing. The artifact now declares its embedding API, and both dialects were verified to the same confidence (0.9463 vs 0.9465).
+- The embedding endpoint returned 768-dimension vectors while the probe expected 1,024. A dot product over the shorter vector would have returned confident junk. It now refuses to score on a width mismatch and warns once.
 
 ---
 
@@ -145,7 +145,7 @@ Two more serving bugs were caught before they could matter. Both would have prod
 4. **Run a blind relabel before you celebrate.** 9 of 41 labels moved. That's bigger than the gap I was excited about.
 5. **Do the paired test.** 40/41 vs 39/41 on the same items is McNemar p = 1.0.
 6. **Test the input distribution you'll actually serve.** A 141-character training set says nothing about 3,000-character inputs. Padding experiments are cheap and brutal.
-7. **Compare effective decisions in shadow mode, not raw verdicts.** Thresholds are part of the system you're replacing.
+7. **Compare effective decisions side by side, not raw verdicts.** Thresholds are part of the system you're replacing.
 8. **Make silent failures loud.** API dialects, vector widths, missing pins: each one fails quietly unless the code refuses to guess.
 
 The model I'm proudest of here is a 355M encoder that learned a decision boundary from 90 rows in 77 seconds. The thing I'd keep is the habit of checking the ruler before anyone switches the model on.

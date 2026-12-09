@@ -1,6 +1,6 @@
 ---
 title: "Post-Training an Agentic LLM: 18% → 42% on Unseen Tasks, and Why the Ruler Kept Being the Bug"
-excerpt: "Can a self-hosted open model run a long-prompt, many-tool agent loop as reliably as the API model already running it? QLoRA SFT took Qwen3-32B from 18% to 42% on unseen tool-use tasks. DPO failed three times, GRPO didn't transfer, a pass@k probe showed where outcome-only RL could get a gradient, and a stock 27B matched the incumbent API model within noise with no training at all."
+excerpt: "Can a self-hosted open model run a long-prompt, many-tool agent loop as reliably as a strong hosted reference model? QLoRA SFT took Qwen3-32B from 18% to 42% on unseen tool-use tasks. DPO failed three times, GRPO didn't transfer, a pass@k probe showed where outcome-only RL could get a gradient, and a stock 27B matched the reference model within noise with no training at all."
 date: "2026-12-02"
 tags: ["post-training", "agents", "sft", "dpo", "grpo", "evals", "qwen"]
 ogImage: "/blog/og-post-training-agentic-llm.png"
@@ -23,11 +23,11 @@ Here's every model that mattered, in order. Most of the interesting rows are the
 | 11 | 8B v10 | QLoRA SFT | ~8,500 | held-out connectors 71.7% | Breadth up. Reliability flat |
 | 12 | 8B RFT | rejection-sampling FT | 157 own winners + 90 replay | +6.7 pts on targets | Zero erosion, missed the +8 bar |
 | 13 | 8B GRPO | GRPO | 93 tasks | +4.8 same-task, **−0.6 transfer** | Sharpened what it saw. Transferred nothing |
-| 14 | Qwen3.8-27B (stock) | **none** | -- | 0.67 vs incumbent ~0.68 | Matched the incumbent API model within noise in the full agent loop, with no training |
+| 14 | Qwen3.8-27B (stock) | **none** | -- | 0.67 vs reference ~0.68 | Matched the hosted reference model within noise in the full agent loop, with no training |
 
-**In three lines:** QLoRA SFT took Qwen3-32B from 18% to 42% on 71 unseen tool-use tasks (p = 2e-5, zero regressions). DPO failed three times, GRPO sharpened what it saw but didn't transfer, and a pass@k probe showed where outcome-only RL could get a gradient. A stock 27B, measured properly, matched the incumbent API model within noise with no training at all. Training, already frozen over serving cost, stayed frozen, no fine-tune shipped, and the program moved to a shadow release of the stock model.
+**In three lines:** QLoRA SFT took Qwen3-32B from 18% to 42% on 71 unseen tool-use tasks (p = 2e-5, zero regressions). DPO failed three times, GRPO sharpened what it saw but didn't transfer, and a pass@k probe showed where outcome-only RL could get a gradient. A stock 27B, measured properly, matched the reference model within noise with no training at all. So further fine-tuning wasn't justified.
 
-The question was whether an open model we could train and inspect could match the incumbent API model inside a real agent loop. Five weeks, about two dozen training runs, five base models evaluated and three fine-tuned, four post-training methods. The best fine-tune is row 4. The model that answered the question is row 14, and it was never trained.
+The question was whether an open model I could train and inspect could match a strong hosted reference model inside a real agent loop. Five weeks, about two dozen training runs, five base models evaluated and three fine-tuned, four post-training methods. The best fine-tune is row 4. The model that answered the question is row 14, and it was never trained.
 
 This is the full log: the eval I had to build before any of it meant anything, every training method I tried, and the bugs that would have fooled me.
 
@@ -35,9 +35,9 @@ This is the full log: the eval I had to build before any of it meant anything, e
 
 ## What the Model Had to Do
 
-An agent loop is not a chat completion. On every turn the model reads a long system prompt and the state of the user's connected apps, then decides: answer directly, ask a clarifying question, load the right tools, call them with correct arguments, recover when a call returns nothing, and write a grounded final answer. Or decide that the right move is to do nothing.
+An agent loop is not a chat completion. On every turn the model reads a long system prompt and the state of the connected tools, then decides: answer directly, ask a clarifying question, load the right tools, call them with correct arguments, recover when a call returns nothing, and write a grounded final answer. Or decide that the right move is to do nothing.
 
-The reference was the incumbent: the API model already running the agent loop (which model that was changed once during the program). The question I wrote down at the start:
+The reference was a strong hosted model. The question I wrote down at the start:
 
 > Does scorer-filtered SFT move a stock open model toward the reference model on our eval?
 
@@ -66,7 +66,7 @@ A recall of 0.72 means the first scorer rejected more than a quarter of valid an
 
 A blind spec check on the eval tasks found **4 of 20 were mis-authored**, including one that rewarded the wrong record. And the reference model's first score, 25%, turned out to be an eval artifact: 3 of 24 contracts failed their own ground truth, and 14 of 17 rejected valid rephrasings of arguments.
 
-Once the scorer was honest and the eval ran under production conditions (the real system prompt, connected apps, the production sampling temperature, the eval clock pinned), the reference model scored **23% pass@1 and 20% pass^5** on the 20-task eval split. That was the real ceiling I was chasing. Not 90%. Twenty-three. (The 42% later in this post is on a different set, 71 held-out tasks, so the two are not a head-to-head comparison.)
+Once the scorer was honest and the eval ran under real conditions (the full system prompt, connected tools, the real sampling temperature, a pinned clock), the reference model scored **23% pass@1 and 20% pass^5** on the 20-task eval split. That was the real ceiling I was chasing. Not 90%. Twenty-three. (The 42% later in this post is on a different set, 71 held-out tasks, so the two are not a head-to-head comparison.)
 
 **Why it matters**: Every number later in this post depends on this table. If I'd trained against the first scorer, I'd have optimised for a ruler that rejected a quarter of correct answers.
 
@@ -80,7 +80,7 @@ Score: 20%. The base model scored 20%. Not close. Identical.
 
 The adapter was working. 16 of 20 behaviours changed. Training clearly did something. It just didn't do anything useful.
 
-It took a coverage diagnostic (coverage was complete, so this wasn't a data gap) and a prompt-length comparison to find it. The data generator built every trajectory under the default 843-character system prompt. The eval served the real production prompt: 17,390 characters. I had fixed the eval for production conditions two days earlier. The generator never got the same fix.
+It took a coverage diagnostic (coverage was complete, so this wasn't a data gap) and a prompt-length comparison to find it. The data generator built every trajectory under the default 843-character system prompt. The eval served the real system prompt, about 20× longer. I had fixed the eval for real conditions two days earlier. The generator never got the same fix.
 
 The model learned to behave well under a prompt it would never see again.
 
@@ -108,11 +108,11 @@ The recipe stayed fixed so the data was the only variable: QLoRA on Qwen3-32B, r
 
 The supervised signal is tiny. In the 294-gold run, supervised tokens were 5.3% of the sequence: 67,937 tokens, a median of 224 per example. Everything else is context the model reads but isn't trained to produce.
 
-**run4 (150 golds).** 57 steps, about $1 on one H100. The eval split went from 20% to 45%. On 71 held-out tasks the model never saw, **18.3% → 35.2%** (+16.9 points, McNemar p = 0.0075, 15 gains / 3 losses). The rule I'd set before looking was +15 points and p < 0.05, so the gain held on tasks it had never seen.
+**run4 (150 golds).** 57 steps on one H100. The eval split went from 20% to 45%. On 71 held-out tasks the model never saw, **18.3% → 35.2%** (+16.9 points, McNemar p = 0.0075, 15 gains / 3 losses). The rule I'd set before looking was +15 points and p < 0.05, so the gain held on tasks it had never seen.
 
 The more interesting test: 32 tasks from four families that were **completely absent from training**. 3.1% → 21.9% (+18.8 points, p = 0.031, 6 gains / 0 losses). One family, long chains, stayed at 0/8 before and after.
 
-**run5 (294 golds).** Data only, everything else identical, pre-registered before the run with a bar of +22 points. 111 steps, 57 minutes, about $2. After epoch 1: 22.5%. After epoch 3:
+**run5 (294 golds).** Data only, everything else identical, pre-registered before the run with a bar of +22 points. 111 steps, 57 minutes. After epoch 1: 22.5%. After epoch 3:
 
 | Held-out (71 unseen tasks) | Pass rate |
 |----------------------------|-----------|
@@ -136,7 +136,7 @@ The next run tested the obvious move: more data (404 golds) and a lower learning
 
 ## Going Small: Breadth, Not Reliability
 
-The design then shifted: a small model orchestrates the loop and a stronger model writes the final answer. From week three the main student was Qwen3-8B (14/41 on the decision set, stock), with LFM2.5-2.6B as a cheaper option (5/41). Qwen3-4B was out within a day: 9/41, 0 on intent, and about 6,000 tokens of rambling when served with thinking on.
+Next I tested a split design: a small model orchestrates the loop and a stronger model writes the final answer. From week three the main student was Qwen3-8B (14/41 on the decision set, stock), with LFM2.5-2.6B as a cheaper option (5/41). Qwen3-4B was out within a day: 9/41, 0 on intent, and about 6,000 tokens of rambling when served with thinking on.
 
 Data scaling did what data scaling does. On whole connectors held out of training, generalisation rose with data (8B: 50% → 62.5% → 71.7%, up to about 8,500 rows) and with size (32B 57.5% / 8B 50% / LFM 34% on the same data). But intent handling, multi-turn follow-through and formatting **did not move** across 8,500 rows. The model wasn't missing knowledge; it was missing execution discipline. On one family it passed 53% of single attempts but only 40% of tasks across all three samples. Capable, not reliable.
 
@@ -180,9 +180,9 @@ I didn't believe a single-sample gain, so I re-measured with **K=8 paired sample
 
 ## The A/B That Was Measured With a Bent Ruler
 
-By now the design was a small orchestrator with a stronger model writing the final answer. I ran a three-arm A/B in the full agent loop: 8B alone, 8B orchestrating with a stronger writer, and the incumbent API model. 10 scenarios × 8 repetitions each, deterministic per-family checkers, tripwires for fabrication and leaked reasoning.
+By now the design was a small orchestrator with a stronger model writing the final answer. I ran a three-arm A/B in the full agent loop: 8B alone, 8B orchestrating with a stronger writer, and the hosted reference model. 10 scenarios × 8 repetitions each, deterministic per-family checkers, tripwires for fabrication and leaked reasoning.
 
-The headline was good: the gated orchestrator at 75.3% vs the 8B alone at 63.5% vs the incumbent at 73.4%. The solo 8B leaked its reasoning into the user-facing answer in **69%** of turns. With the gate, 0.
+The headline was good: the gated orchestrator at 75.3% vs the 8B alone at 63.5% vs the reference at 73.4%. The solo 8B leaked its reasoning into the user-facing answer in **69%** of turns. With the gate, 0.
 
 The next morning I audited the checkers instead of celebrating.
 
@@ -200,9 +200,7 @@ The leaked-reasoning finding stood (69% → 0 is not a checker artefact). The fa
 
 ## pass@k: Where the Gradient Actually Is
 
-An SFT round aimed at the champion's benchmark failures came back flat. What I wrote that day: *this is not a data-curation problem, it's an ML-engineering gap we're missing from surface understanding.*
-
-The missing measurement was pass@k. I took 8 winnable multi-step "drive to a conclusion" chains at three depths (4 chains at depth 3, 2 each at depths 5 and 8) and sampled the 8B champion 16 times each (128 trajectories, about $4):
+An SFT round aimed at the champion's benchmark failures came back flat. The missing measurement was pass@k. I took 8 winnable multi-step "drive to a conclusion" chains at three depths (4 chains at depth 3, 2 each at depths 5 and 8) and sampled the 8B champion 16 times each (128 trajectories):
 
 | Chain depth | Concluded | Grounded |
 |-------------|-----------|----------|
@@ -240,34 +238,34 @@ The diagnostic I use now:
 
 At this point I had a rule I should have had in week one: no training without a pre-measured deficit larger than the minimum detectable effect.
 
-So I measured a newer stock model, Qwen3.8-27B (a hybrid linear-attention architecture), with no fine-tuning at all. First on single calls under production conditions (long prompt, 30 tools, 16-turn history): 21/21. Then end to end on **54 in-system tasks** (18 tasks × 3 repetitions) in the full agent loop, against a fixed, seeded test backend with a 240-second deadline.
+So I measured a newer stock model, Qwen3.8-27B (a hybrid linear-attention architecture), with no fine-tuning at all. First on single calls under real conditions (long prompt, 30 tools, 16-turn history): 21/21. Then end to end on **54 tasks** (18 tasks × 3 repetitions) in the full agent loop, against a fixed, seeded test backend with a 240-second deadline.
 
 | Model | Score (18 tasks × 3) |
 |-------|----------------------|
 | Fine-tuned 8B champion | 0.02 (1/54) |
 | **Stock 27B, no training** | **0.67 (36/54)** |
-| Incumbent API model | ~0.68 (27 of 40 valid turns; 14 lost to an API limit; 0.50 counting all 54) |
+| Hosted reference model | ~0.68 (27 of 40 valid turns; 14 lost to an API limit; 0.50 counting all 54) |
 
 One checker was fixed after the first read and re-applied to all three arms; before the fix the 27B scored 0.59 (32/54).
 
-The fine-tuned 8B that looked good on single calls fell apart in the real multi-step loop. The stock 27B matched the incumbent within noise (0.67 vs ~0.68, 18 tasks × 3; the incumbent lost 14 of its 54 turns to an API limit).
+The fine-tuned 8B that looked good on single calls fell apart in the real multi-step loop. The stock 27B matched the reference within noise (0.67 vs ~0.68, 18 tasks × 3; the reference lost 14 of its 54 turns to an API limit).
 
-Then pass@k on the 27B's failures, for $0.37: on 5 of the 7 failing tasks, **pass@5 = 1**. The other 2 stayed at 0/5 and I excluded them as not validly measurable (a judge blind spot and a rubric that asked for impossible evidence). Every failure that could be measured was a reliability miss, not a capability gap. Training would have meant fine-tuning into a ceiling the model didn't have.
+Then pass@k on the 27B's failures: on 5 of the 7 failing tasks, **pass@5 = 1**. The other 2 stayed at 0/5 and I excluded them as not validly measurable (a judge blind spot and a rubric that asked for impossible evidence). Every failure that could be measured was a reliability miss, not a capability gap. Training would have meant fine-tuning into a ceiling the model didn't have.
 
-Training had already been frozen the day before, when the numbers showed that serving a fine-tune would cost more than the API calls it would replace. This result kept it frozen, and no fine-tune shipped.
+That answered the original question: a stock model already matched the reference, so further fine-tuning wasn't justified.
 
 ---
 
 ## What I'd Do Differently
 
 1. **Validate the ruler as hard as the model.** The scorer, the simulator, the checkers, the prompt the model actually sees. Every major wrong conclusion I almost drew came from the measuring stick, not the model.
-2. **Measure before you train.** Stock models first, under production conditions, with pass@k. If the deficit isn't bigger than the minimum detectable effect, don't train.
+2. **Measure before you train.** Stock models first, under real conditions, with pass@k. If the deficit isn't bigger than the minimum detectable effect, don't train.
 3. **Trust held-out numbers, never training loss.** The flat loss hid about four-fifths of run5's gain.
 4. **SFT elicits; it doesn't install.** Conventions copy from ~30 examples. Skills like argument precision didn't move with 54.
 5. **Preference data must be on-policy,** and even on-policy DPO didn't help at this scale. Check the init log-prob gap before training.
 6. **RL reweights; it can't inject.** Outcome-only rewards need some but not all of the k samples to succeed. Where the model never succeeds, shape the reward or change the curriculum.
 7. **Run the cheap integrated test before a retrain.** One prompt directive tested against the real retriever (15/15) cancelled a planned 695-trajectory retrain.
-8. **Train in the regime the model will run in.** Benchmarks are clean, short and single-turn. Production is a long prompt, dozens of tools, long history and loops. Use benchmarks only as a "did we break general ability" check.
+8. **Train in the regime the model will run in.** Benchmarks are clean, short and single-turn. The real loop is a long prompt, dozens of tools, long history and loops. Use benchmarks only as a "did we break general ability" check.
 9. **Change one thing per run.** Every confounded run I ran had to be re-run or re-scored to mean anything.
 
-The best fine-tune in this program took a 32B model from 18% to 42% on tasks it had never seen, with zero regressions. I'm proud of that number, and of the eval that makes it trustworthy. But the measurement that taught me the most was the last one: a stock model, measured properly under production conditions, already did the job. Knowing when more training is the wrong tool is part of post-training too.
+The best fine-tune in this work took a 32B model from 18% to 42% on tasks it had never seen, with zero regressions. I'm proud of that number, and of the eval that makes it trustworthy. But the measurement that taught me the most was the last one: a stock model, measured properly under real conditions, already did the job. Knowing when more training is the wrong tool is part of post-training too.

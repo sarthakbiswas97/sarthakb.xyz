@@ -8,7 +8,7 @@ ogImage: "/blog/og-building-rl-env.png"
 
 The environment took longer to build than training the model. That was the right call -- every shortcut I left in the environment, the agent found and exploited within a few hundred training steps.
 
-This post covers the environment side of a stock trading RL project I built for the [Meta PyTorch OpenEnv Hackathon](https://pytorch.org/blog/openenv/). The next post covers [training -- SFT, GRPO, and 15 experiments](/blog/training-llm-stock-trader-sft-grpo). But the environment came first, and if I had to pick which mattered more, it's this one.
+This post covers the environment side of a stock trading RL project I built for the [Meta PyTorch OpenEnv Hackathon](https://pytorch.org/blog/openenv/). The next post covers [training -- SFT, GRPO, and 13 training runs](/blog/training-llm-stock-trader-sft-grpo). But the environment came first, and if I had to pick which mattered more, it's this one.
 
 The live environment is on [HuggingFace Spaces](https://huggingface.co/spaces/sarthakbiswas/stock-trader-env). The code is on [GitHub](https://github.com/sarthakbiswas97/stock-trader-env).
 
@@ -104,7 +104,7 @@ Each tier introduces a new constraint the agent must learn to respect:
 
 **Multi stock (3)** introduces portfolio allocation. The agent must pick *which* stock to trade and manage a 50% position limit per stock. It can't go all-in on one name.
 
-**Portfolio (10 stocks)** is where risk management becomes real. 30% max per stock, 10 trades per day, and the grader explicitly rewards discipline and punishes constraint violations.
+**Portfolio (10 stocks)** is where risk management becomes real. 30% max per stock, 10 trades per day, and the grader scores discipline and docks points for constraint violations.
 
 **Full autonomous (25 stocks)** adds a regime gate: when more than 70% of stocks are declining or the average daily change drops below -0.5%, trading is restricted. The agent must learn *when not to trade* -- arguably the hardest skill.
 
@@ -145,11 +145,11 @@ When I audited the reward breakdown: **84% of total reward came from formatting*
 
 Format became a gate: pass (0) or fail (-1). Not a reward source -- format compliance is expected, not rewarded. All positive reward came from trading: 30% step-level P&L + 70% episode-level return.
 
-Score: 0.395. Much better. 10 out of 20 test episodes scored 0.6 (the agent was actually trading profitably). But 2 episodes scored 0.1 (catastrophic). The agent learned a strategy but not when to apply it. And KL divergence climbed to 3.9 during training -- the model was forgetting its SFT knowledge while chasing RL reward.
+Score: 0.395. Much better. 10 out of 20 test episodes scored 0.6 (above the grader's 0.5 buy-and-hold mark). But 2 episodes scored 0.1 (catastrophic). The agent learned a strategy but not when to apply it. And KL divergence climbed to 3.9 during training -- the policy was drifting far from its SFT start while chasing RL reward.
 
 ### Final: Signal-Based Rewards
 
-The reward system that actually worked has three components, each targeting a specific failure mode:
+The final reward system has four components, each targeting a specific failure mode. Signal-based HOLD evaluation was in the best run (GRPO neural, next post); position holding costs and drawdown pressure came after it, in GRPO v3.1 to v3.3, and none of those runs beat it.
 
 **Signal-based HOLD evaluation.** HOLD is no longer free. The environment classifies every HOLD decision using technical signals:
 
@@ -261,9 +261,9 @@ A deliberate simplification: **agent actions do not affect market prices**. This
 
 ### Impact on Training
 
-The static vs neural comparison tells the story. SFT v3 scored 0.399 on static replay but 0.417 on neural. Performance *improved* on the harder, stochastic environment -- because the neural environment surfaces patterns that static replay hides. Every episode generates unique price trajectories. The agent can't memorize its way to a high score. It must develop transferable trading intuition.
+The static vs neural comparison tells the story. SFT v3 scored 0.399 on static replay but 0.417 on neural. Models that never trained against either environment score about the same on both (base 0.300 vs 0.298, SFT v3 0.399 vs 0.417), so the learned environment grades on roughly the same scale as real data; the 0.02 gap is small and I don't have run-to-run variance for it. What it adds is variety: every episode generates new price paths, so an agent training against it can't memorize a sequence.
 
-When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the score jumped to 0.537 -- an 80% improvement over the base model's 0.298 on the same neural environment. The same GRPO approach had failed repeatedly against static replay. The environment was the bottleneck, not the training algorithm.
+When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the best model scored 0.470 on real-data replay (base 0.300), still slightly below the grader's 0.5 buy-and-hold mark, and 0.537 in the learned environment it trained against (base 0.298). It was the first GRPO run to beat SFT. That run also changed the starting checkpoint, run length, KL penalty and HOLD penalties, so I can't credit the environment alone, but none of my earlier GRPO runs on static replay got there.
 
 ---
 
@@ -295,4 +295,4 @@ What I'd tell someone building an RL environment for LLM agents:
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/stock-trader-env)
 - **Market data (264K rows, 109 stocks)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-market-data)
 - **World model validation**: [results/comparison_results.png](https://github.com/sarthakbiswas97/stock-trader-env/tree/main/results)
-- **Next post**: [From 0.298 to 0.537 -- 15 Experiments Training an LLM Stock Trader](/blog/training-llm-stock-trader-sft-grpo)
+- **Next post**: [From 0.300 to 0.470: Training an LLM Stock Trader with SFT and GRPO](/blog/training-llm-stock-trader-sft-grpo)

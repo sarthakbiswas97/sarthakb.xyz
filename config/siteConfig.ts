@@ -44,7 +44,7 @@ export const siteConfig = {
   ],
   keywords: [
     "Sarthak Biswas",
-    "Applied AI Engineer",
+    "AI Engineer",
     "Machine Learning Engineer",
     "Post-training",
     "LLM Fine-tuning",
