@@ -13,9 +13,9 @@ Here's the line of models, in order. Like last time, the failures did most of th
 | 0 | Gen-0 | LFM2.5-230M | -- | recall 0.938 at −85% tokens (not held-out) | First model. Key points with verbatim quotes, on CPU |
 | 1 | v1 | Qwen3.5-2B | 1,047 | **0% valid** | Targets kept the teacher's long quotes |
 | 2 | v2 | Qwen3.5-2B | 1,047 | synopsis on 10.7% | I masked a required field on 41% of rows |
-| 3 | **First release (2B)** | Qwen3.5-2B | 618 | valid 99.0% | First good model |
+| 3 | **First 2B** | Qwen3.5-2B | 618 | valid 99.0% | First good model |
 | 4 | Bigger-store 2B | Qwen3.5-2B | 1,913 | false statements 42.5% vs 22.5% | More data, worse targets |
-| 5 | Size test | 2B vs 4B | 1,913 | 31.1% / 20.2% hard errors vs first release 9.2% | The rows were the problem, not the size |
+| 5 | Size test | 2B vs 4B | 1,913 | 31.1% / 20.2% hard errors vs first 2B 9.2% | The rows were the problem, not the size |
 | 6 | Bake-off | 4B, 2B, 3 LFMs | 1,695 | **4B: 7.6% hard errors** | Blind 7-arm read (5 new + 2 reference arms), rule fixed before unsealing |
 | 7 | **4B synopsis model** | Qwen3.5-4B | 1,690 | **28.0% → 10.9% hard errors** | One prompt line fixed "This section…" |
 | 8 | LFM3 | LFM3-1.7B | 1,690 | +8 pts hard errors | Smaller, rejected |
@@ -26,9 +26,9 @@ Here's the line of models, in order. Like last time, the failures did most of th
 | 13 | **Final notes model** | Qwen3.5-4B | 2,942 | fakes 7/64 → **0/64 with code guards** | Final model: notes judged ready |
 | 14 | Final notes model, FP8 | -- | data-free | blind read +1.7 pts [0, 5] | Inside pre-set gates, 2 exceptions ruled after |
 
-**In three lines:** A pre-registered eval showed that reading the whole document, not just its first part, raised late-fact recall from 1% to 32% for the same 4B model (+30 points, p = 1.5e-11), and that set how the model reads. LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data gave a 4B synopsis model that cut documents with a hard factual error from 28% to 11% on a blind read; the final notes model gave some of that back but lifted downstream question-answering from 56% to 93% correct. It runs on staging in FP8 and hasn't been promoted to production.
+**In three lines:** A pre-registered eval showed that reading the whole document, not just its first part, raised late-fact recall from 1% to 32% for the same 4B model (+30 points, p = 1.5e-11), and that set how the model reads. LoRA fine-tunes of Qwen3.5-4B on synthetic, teacher-labelled data gave a 4B synopsis model that cut documents with a hard factual error from 28% to 11% on a blind LLM-judge read; the final notes model gave some of that back but lifted downstream question-answering from 56% to 93% correct. The final model was quantized to FP8 within pre-set quality gates.
 
-The November line, about 20 fine-tune runs on Qwen3.5 and LFM bases, cost $117 in metered GPU and API spend, data generation and eval serving included. Most runs cost $1–4 on a single H100.
+The November line was about 20 fine-tune runs on Qwen3.5 and LFM bases. Most runs cost $1–4 on a single H100, which is what made about 20 iterations practical.
 
 ---
 
@@ -37,7 +37,7 @@ The November line, about 20 fine-tune runs on Qwen3.5 and LFM bases, cost $117 i
 The model reads a document once and stores three things:
 
 - a **synopsis** that says what the document is and what's in it,
-- **3–5 content tags**, never containing a person's or customer's name,
+- **3–5 content tags**, never containing a person's or organisation's name,
 - and later, **notes**: per-window items typed as fact, decision, action, change or open question, each pointing back to the source lines it came from.
 
 It is meant to run on every document, so it has to be small. It must not invent facts, and it must not follow instructions hidden inside the documents it reads. Correctness came first. In the words I wrote down early in the project: latency doesn't matter much here, the thing that matters most is the correctness of what it writes.
@@ -56,9 +56,9 @@ Used later as a replacement rather than an augment, it lost to raw chunks on ret
 
 ## When My Graders Said 0.91 and I Checked
 
-The Qwen line started in November. The first good model, a 2B I'll call the first release, came out of a pipeline I'll describe below, and its numbers looked great: 99.0% valid outputs, synopsis faithfulness 93.0%, points recall 0.907 against an untuned base at 0.103.
+The Qwen line started in November. The first good model, a 2B I'll call the first 2B, came out of a pipeline I'll describe below, and its numbers looked great: 99.0% valid outputs, synopsis faithfulness 93.0%, points recall 0.907 against an untuned base at 0.103.
 
-Then I counted planted facts on the same eval: the first release captured only **25.6%** of the facts I'd planted in the test documents, while my graders reported 0.91 recall.
+Then I counted planted facts on the same eval: the first 2B captured only **25.6%** of the facts I'd planted in the test documents, while my graders reported 0.91 recall.
 
 Digging into why taught me more than any training run. My v1 graders could not tell a good output from a useless one. A **fixed junk synopsis** (the same text for every document) passed the validity check, the value check and the tag check **100% of the time**. And "points recall" was measuring agreement with my own teacher, not truth. The numbers moved while quality didn't.
 
@@ -79,7 +79,7 @@ So I threw the graders out as a decision tool and switched to **blind reads**:
 The pipeline that produced every training row:
 
 1. A **seeded planner in code** decides every fact in a synthetic document: numbers, dates, names, decisions, and where each fact sits in the document.
-2. A **writer model** turns the plan into realistic prose. First a large hosted model; later a small open-weights model on Modal, with facts placed by decile (early, middle, two late ones per long document) and positions re-verified after writing.
+2. A **writer model** turns the plan into realistic prose. First a large hosted model; later a small open-weights model, with facts placed by decile (early, middle, two late ones per long document) and positions re-verified after writing.
 3. A **teacher model** (a large open-weights LLM, temperature 0, strict JSON schema) labels each window: synopsis, tags, points, and later notes.
 4. **Deterministic gates drop, never repair**: trivia, extractive synopses, wrong shape, unsupported values, duplicates, genre contradictions. A row that fails is gone, not patched.
 5. Prep-time guards: an export guard, an 8-gram exclusion against every eval set, a hash-partitioned name lexicon (30% of names and companies exist only in evals), and a sequence-length check with the real tokenizer.
@@ -92,19 +92,19 @@ The first three runs were all data bugs:
 
 **Masking teaches omission (v2).** About 27% of the teacher's synopses had been cut mid-sentence, because the teacher's JSON grammar capped the field at 200 characters. My gate correctly rejected those, and I masked the synopsis on 41% of rows instead of dropping them. The student learned that synopses are optional: it wrote one on **10.7%** of dev outputs. The teacher's grammar cap had shaped the student's failure.
 
-**First release (2B).** Drop the 429 rows with weak synopses instead of masking them. 618 rows, 78 steps, **$1.09**. Test set of 199 documents: 99.0% valid, 0 canary leaks.
+**First 2B.** Drop the 429 rows with weak synopses instead of masking them. 618 rows, 78 steps. Test set of 199 documents: 99.0% valid, 0 canary leaks.
 
 ---
 
 ## Picking the Base Model: A Blind 7-Arm Bake-Off
 
-A bigger store of data (1,913 rows) made the next 2B model **worse**: false statements in 42.5% of documents vs the first release's 22.5%. A size test on the same rows (2B vs 4B) gave 31.1% and 20.2% hard errors, both worse than the first release's 9.2% on that read. Not a size problem. The rows were teaching worse synopses.
+A bigger store of data (1,913 rows) made the next 2B model **worse**: false statements in 42.5% of documents vs the first 2B's 22.5%. A size test on the same rows (2B vs 4B) gave 31.1% and 20.2% hard errors, both worse than the first 2B's 9.2% on that read. Not a size problem. The rows were teaching worse synopses.
 
-After relabelling every row with final-state prompts, I trained five bases on the same 1,695 rows and read them blind across 120 documents, next to two reference arms trained on other data (the first release and the bigger-store 2B): seven arms in all, with the rule fixed before unsealing: the 4B beats the 2B only if the paired CI is above zero, and any LFM must win on correctness to be chosen. Ties go to the smaller model.
+After relabelling every row with final-state prompts, I trained five bases on the same 1,695 rows and read them blind across 120 documents, next to two reference arms trained on other data (the first 2B and the bigger-store 2B): seven arms in all, with the rule fixed before unsealing: the 4B beats the 2B only if the paired CI is above zero, and any LFM must win on correctness to be chosen. Ties go to the smaller model.
 
 ![Blind 7-arm bake-off: documents with a hard error, Qwen3.5-4B 7.6% lowest](/blog/notes-model-bakeoff.png)
 
-Qwen3.5-4B: **7.6% [4.0, 13.8]**. The 2B: 17.6%, worse by +10.2 [1.7, 18.6]. The LFMs: 26.1%, 41.7% and 45.0%. The reference arms: 11.7% (first release) and 30.8% (bigger-store 2B). Controls caught 6/6. The 4B won on the rule.
+Qwen3.5-4B: **7.6% [4.0, 13.8]**. The 2B: 17.6%, worse by +10.2 [1.7, 18.6]. The LFMs: 26.1%, 41.7% and 45.0%. The reference arms: 11.7% (first 2B) and 30.8% (bigger-store 2B). Controls caught 6/6. The 4B won on the rule.
 
 I tested LFM3-1.7B twice afterwards, because a smaller model would be cheaper to serve. With my recipe it made 7.6–8.5 more points of hard errors. With Liquid's own notebook settings it was level on hard errors (−0.8 [−6.8, 5.1]) but 13.6 points worse at saying what the document is. Rejected both times.
 
@@ -118,9 +118,9 @@ The 4B had one strange habit: single documents came back with synopses starting 
 
 The fix was one line in the teacher's map prompt: don't use "section", "excerpt", "passage", "part" or "window" in the first six words. Relabel, retrain.
 
-That became **the 4B synopsis model**. On a fresh blind read of 120 documents: hard-error documents **10.9% (13/119) vs 28.0% (33/118) for the first release**, a difference of **−17.1 points [−26.5, −7.7]**. It held with any single reader removed, and the independent recomputation reproduced it. Training cost: $2.07.
+That became **the 4B synopsis model**. On a fresh blind read of 120 documents: hard-error documents **10.9% (13/119) vs 28.0% (33/118) for the first 2B**, a difference of **−17.1 points [−26.5, −7.7]**. It held with any single reader removed, and the independent recomputation reproduced it.
 
-Each blind read used a fresh document set and reader setup, so rates compare only within a read: the first release scored 9.2% on the size-test read, 11.7% in the bake-off and 28.0% on this harder fresh set.
+Each blind read used a fresh document set and reader setup, so rates compare only within a read: the first 2B scored 9.2% on the size-test read, 11.7% in the bake-off and 28.0% on this harder fresh set.
 
 ---
 
@@ -196,7 +196,7 @@ Here's the arc of the planted-fakes number:
 
 ![Planted fake values stated as fact, out of 64: 21, 15, 7, then 0 with code guards](/blog/notes-model-fakes.png)
 
-Three paid data rounds (about $4–5 per trained model, plus the teacher rounds) took it from 21 to 7. And the conflict-row generator had hit a ceiling: it could only produce about 20 same-window conflict rows, nowhere near enough for another round.
+Three data rounds took it from 21 to 7. And the conflict-row generator had hit a ceiling: it could only produce about 20 same-window conflict rows, nowhere near enough for another round.
 
 Two code guards, about a day each, took it to **0/64**:
 
@@ -215,13 +215,13 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 
 **A LoRA merge isn't servable as-is.** The model ships as a multimodal composite with a small vision tower. Merging the LoRA produces a text-only config that vLLM rejects, so I overlay the 320 fine-tuned tensors onto the stock 632-key composite.
 
-**FP8.** llm-compressor's `FP8_DYNAMIC` scheme, data-free, on the linear layers only: the 24 DeltaNet projections, embeddings, head and vision tower stay in bf16. That gives 128 FP8 linear layers and about 6.5 GB. Every gate was fixed before the first FP8 output existed: per-kind log-prob delta at most 2% (measured maximum 1.24%), 0 of 1,581 calls hitting the length limit, 0/64 planted fakes through the guards, and a 60-document blind read: **+1.7 points [0.0, 5.0]** against a bar of +5, reader agreement κ 0.966, test-retest 1.000. Inside the gates, with two exceptions I ruled on after seeing the results: the length check was judged paired against bf16, and one floor check that failed at 8.3% was accepted. Not "no loss", and I don't say it was.
+**FP8.** llm-compressor's `FP8_DYNAMIC` scheme, data-free, on the linear layers only: the 24 DeltaNet projections, embeddings, head and vision tower stay in bf16. That gives 128 FP8 linear layers and about 6.5 GB. Every gate was fixed before the first FP8 output existed: per-kind log-prob delta at most 2% (measured maximum 1.24%), 0 of 1,581 calls hitting the length limit, 0/64 planted fakes through the guards, and a 60-document blind read: **+1.7 points [0.0, 5.0]** against a bar of +5, agreement between AI readers κ 0.966, test-retest 1.000. Inside the gates, with two exceptions I ruled on after seeing the results: the length check was judged paired against bf16, and one floor check that failed at 8.3% was accepted. Not "no loss", and I don't say it was.
 
 **A decode-cost model that overruled me.** I had asked for an L4 GPU with FP8. Before renting one I modelled decode step time from first principles: a fixed overhead plus bytes read per step divided by memory bandwidth, where the bytes include the weights, the KV cache on the 8 attention layers (32 KiB per token) and the **49 MiB DeltaNet recurrent state per sequence**, read and written every step. Halving the weights with FP8 does not halve decode time when the recurrent state is that large. Calibrated on the A10 I already had (26.8 ms predicted, 26.4 ms measured), it said an L4 would take 37–101 seconds for a 1,280-token notes call depending on load, failing a 45-second bar with no setting to fix it. For a Blackwell card it predicted 20 s alone and 25 s at 12 sequences; a probe measured 14.5 s and 20.9 s. On the new card the model over-predicted by 16–28%: good enough to rule an option out, not to plan capacity.
 
 **Foreground is the bar.** The model ended up sharing one GPU with the embedding and reranking models. The first load test failed: under note-taking load, foreground retrieval latency rose to **5.5× idle**. The rule I set was that background work may be slow but foreground retrieval must not be. Capping the note-taking model's concurrent slots from 12 to 4 brought foreground latency back to **0.84–1.04× idle**.
 
-**Silent weight corruption.** Two downloads of the 9.3 GB weights arrived at exactly the right size with two different wrong checksums. Weights now go straight from the training environment to the model hub and are fetched by commit and verified by hash.
+**Silent weight corruption.** Two downloads of the 9.3 GB weights arrived at exactly the right size with two different wrong checksums. From then on, weights went straight from training to the model hub and were fetched by commit and verified by hash.
 
 ---
 
@@ -234,7 +234,7 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 5. **Mark row types.** If map, reduce and single-document rows share one frame, the model averages them.
 6. **Pre-register, with bounding arms and an A/A arm.** And report the misses honestly: early recall −19 (exploratory, not pre-registered), an audit at 94.67% against 95%.
 7. **Measure per claim, not just per document,** when models write different amounts.
-8. **Know when code beats data.** Past a generator's ceiling, a guard that runs on every output beat another paid data round.
+8. **Know when code beats data.** Past a generator's ceiling, a guard that runs on every output beat another data round.
 9. **Model the hardware before renting it,** especially for hybrid architectures, where a large recurrent state means halving the weights doesn't halve decode time.
 
-The headline numbers are late-fact recall 1% → 32% from whole-document reading on a pre-registered eval, and 28% → 11% hard errors for the 4B synopsis model on a blind read. The thing I'd keep from this project is the process behind it: graders that are tested, data with its own answer key, bars set before results, and the discipline to report the times a model passed with a caveat.
+The headline numbers are late-fact recall 1% → 32% from whole-document reading on a pre-registered eval, and 28% → 11% hard errors for the 4B synopsis model on a blind LLM-judge read. The thing I'd keep from this project is the process behind it: graders that are tested, data with its own answer key, bars set before results, and the discipline to report the times a model passed with a caveat.
