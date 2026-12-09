@@ -1,6 +1,6 @@
 ---
-title: "From 0.298 to 0.537 — 15 Experiments Training an LLM Stock Trader with SFT and GRPO"
-excerpt: "15 models. 4 disasters. A complete experiment log of training a 7B LLM to trade stocks using supervised fine-tuning and Group Relative Policy Optimization — what worked, what broke, and why."
+title: "From 0.300 to 0.470: Training an LLM Stock Trader with SFT and GRPO"
+excerpt: "13 training runs. 4 disasters. A complete experiment log of training a 7B LLM to trade stocks using supervised fine-tuning and Group Relative Policy Optimization — what worked, what broke, and why."
 date: "2026-05-04"
 tags: ["reinforcement-learning", "llm", "sft", "grpo", "deepseek", "fine-tuning"]
 ogImage: "/blog/og-training-sft-grpo.png"
@@ -8,7 +8,7 @@ ogImage: "/blog/og-training-sft-grpo.png"
 
 Here's every model I trained, in order. The failures matter as much as the successes.
 
-| # | Model | Static | Neural | What happened |
+| # | Model | Real-data replay | Learned env | What happened |
 |---|-------|--------|--------|---------------|
 | 1 | DeepSeek 7B (base) | 0.300 | 0.298 | Can't follow format, defaults to HOLD |
 | 2 | SFT v1 | 0.300 | - | 91% HOLD, data imbalance |
@@ -16,7 +16,7 @@ Here's every model I trained, in order. The failures matter as much as the succe
 | 4 | GRPO v1 | ~0.300 | - | Collapsed to HOLD (zero-cost inaction) |
 | 5 | GRPO v2 | 0.326 | - | 84% reward from formatting |
 | 6 | GRPO v2.1 | 0.395 | - | Reward-aligned, bimodal (10/20 at 0.6) |
-| 7 | GRPO v3 | 0.301 | - | KL catastrophe (4.2), forgot everything |
+| 7 | GRPO v3 | 0.301 | - | KL catastrophe (4.2), drifted from SFT start |
 | 8 | SFT v3 step-352 | 0.383 | - | Overtrained, lower loss worse score |
 | 9 | SFT v3 step-200 | 0.399 | 0.417 | Distilled reasoning, best SFT |
 | 10 | RAFT (from base) | 0.300 | 0.300 | Wrong starting point, pure HOLD |
@@ -102,7 +102,7 @@ The distilled reasoning handles conflicting signals, acknowledges risk factors, 
 
 Quality metrics across the [~11K generated training examples](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3): 100% include structured reasoning, 95% mention risk factors, 99.6% correctly resolve conflicting indicator signals.
 
-~11,000 examples instead of 40,000. Quality over quantity. This aligns with the [LIMA finding](https://arxiv.org/abs/2305.11206) -- a small amount of carefully curated data can outperform orders of magnitude more formulaic data when the goal is behavioral alignment.
+~11,000 examples instead of 40,000. On static replay SFT v3 matched SFT v2 (0.399 vs 0.398) with about a quarter of the data and far less templated reasoning. That run also changed the learning rate, LoRA rank and checkpoint choice, so it doesn't isolate data quality, but it's consistent with the [LIMA finding](https://arxiv.org/abs/2305.11206) that a small amount of carefully curated data can match far more formulaic data when the goal is behavioral alignment.
 
 ---
 
@@ -175,7 +175,7 @@ The [GRPO v2.1 model](https://huggingface.co/sarthakbiswas/stock-trader-grpo-v2.
 
 KL divergence climbed to 3.9 during training. The model was drifting far from its SFT base, chasing RL rewards at the expense of the trading knowledge learned during fine-tuning. The SFT model knew to be cautious in bearish regimes. GRPO v2.1 forgot that caution.
 
-**The lesson**: KL divergence is the canary in the coal mine. When KL climbs past 3.0, the model is forgetting what it learned during SFT. The reward curve might still look healthy, but the model's foundation is eroding.
+**The lesson**: KL divergence is the canary in the coal mine. In my runs, KL above ~3 meant the policy had drifted far from its SFT start: at 3.9 (v2.1) the score stalled at SFT level, at 4.2 (v3) it fell to the floor. The reward curve might still look healthy, but the model's foundation is eroding.
 
 ---
 
@@ -189,7 +189,7 @@ The training metrics looked fantastic. Action distribution: 59% HOLD, 25% BUY, 1
 
 Eval score: **0.301**. Right back at the 0.300 do-nothing floor, no better than the untrained base model.
 
-KL divergence had climbed to 4.2. The model drifted so far from its SFT initialization that it forgot how to trade entirely. It still produced well-formatted responses. It still referenced indicators. But its actions bore no meaningful relationship to the market context. The reasoning looked coherent and the decisions were random.
+KL divergence had climbed to 4.2. The policy had drifted far from its SFT start. It still produced well-formatted responses. It still referenced indicators. But its actions bore no meaningful relationship to the market context. The reasoning looked coherent, but the decisions no longer tracked it.
 
 **The dashboard looked great while the patient was dying.**
 
@@ -242,7 +242,7 @@ An earlier attempt -- RAFT trained from the base model instead of SFT v3 -- scor
 
 ---
 
-## The Breakthrough: GRPO on Neural Environment (Score: 0.537)
+## The Breakthrough: GRPO on Neural Environment (0.470 replay, 0.537 learned env)
 
 Everything before this was setup. SFT v3 gave me a model that could trade. The [neural world model](/blog/building-rl-environment-for-llm-trading) gave me an environment that couldn't be gamed. Now I connected them.
 
@@ -253,7 +253,7 @@ I collected 1,000 prompts from 50 episodes against the neural environment (mean 
 | Starting model | GRPO v2.1 (RL-drifted) | SFT v3 (best SFT, clean foundation) |
 | Training steps | 1000 | 300 (shorter = less KL drift) |
 | G (generations per prompt) | 8 | 4 |
-| beta (KL penalty) | 0.01-0.04 | 0.05 (stronger KL constraint) |
+| beta (KL penalty) | 0.0 (v1) to 0.04 | 0.05 (stronger KL constraint) |
 | Prompt source | Static CSV replay | Neural environment (stochastic) |
 | HOLD handling | Free (zero cost) | Signal-based penalties |
 | Format reward | Gradient signal | Binary gate (0 or -1) |
@@ -272,11 +272,12 @@ Each fix directly addresses a previous failure:
 
 5. **Signal-based HOLD.** HOLD is no longer free. Missing a strong buy/sell signal gets penalized. Justified patience gets a small reward. The model can't collapse to inaction.
 
-The [GRPO neural model](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model) scored **0.537 on the neural environment** and 0.470 on static replay. KL stayed under 0.35 the entire run. No catastrophe. No collapse.
+The [GRPO neural model](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model) scored **0.470 on real-data replay** (base 0.300, SFT v3 0.399), slightly below the grader's 0.5 buy-and-hold mark, and 0.537 in the learned environment it trained against (base 0.298). KL stayed under 0.35 the entire run. No catastrophe. No collapse.
 
-That's an **80% improvement** over the base model on the neural environment. For the first time, RL actually helped instead of hurting.
+It was the first GRPO run to beat SFT v3 on both. For the first time, RL actually helped instead of hurting.
 
-![Training curves: score progression, SFT loss, GRPO KL divergence, trading reward](/blog/training-curves-final.png)
+Two caveats on these numbers. I didn't record how many evaluation episodes sit behind either score. And I didn't record whether the world model's training data excluded the replay test period (2024 H2 through 2026); if it didn't, 0.537 isn't a held-out number. The 0.470 on real-data replay is the one to trust.
+
 
 *Top-left: Score progression across training stages. Top-right: SFT v3 loss curve (best checkpoint at step 200, not step 352). Bottom-left: GRPO KL stayed under 0.35 throughout (previous v3 hit 4.2). Bottom-right: Trading reward over 300 steps.*
 
@@ -300,7 +301,7 @@ The pattern across v3.1-v3.3: harder environments produce better-calibrated agen
 
 A quick rundown of the stack, because practical details matter.
 
-**[Unsloth](https://github.com/unslothai/unsloth) + QLoRA.** 2-3x faster training, 40% less VRAM compared to vanilla transformers. QLoRA with r=16, alpha=32 on attention layers (q_proj, k_proj, v_proj, o_proj). This makes it possible to train a 7B model on a single A5000/A6000 GPU.
+**[Unsloth](https://github.com/unslothai/unsloth) + QLoRA.** The final recipe (SFT v3 and the GRPO on it) used r=16, alpha=32 on the attention projections (q_proj, k_proj, v_proj, o_proj) at lr 5e-6; SFT v2 used r=64 on all modules at 2e-5. This makes it possible to train a 7B model on a single A5000/A6000 GPU.
 
 **TRL's GRPOTrainer.** Hugging Face's [TRL library](https://huggingface.co/docs/trl) provides the GRPO implementation. I subclassed it to add cosine temperature annealing -- overriding `_generate_and_score_completions` to update both `self.temperature` and `self.generation_config.temperature` at each step.
 
@@ -316,19 +317,19 @@ A quick rundown of the stack, because practical details matter.
 
 ## What Worked and What Didn't
 
-Patterns that emerged across 15 experiments:
+Patterns that emerged across these 13 training runs:
 
 ### Always do this
 
 **Start with SFT before RL.** The base model can't follow the output format. Without SFT, GRPO has nothing to work with -- the model can't produce valid actions, so it can't receive meaningful reward signal. SFT bootstraps the model into the competence range where RL becomes useful.
 
-**Monitor KL divergence, not reward curves.** Reward can climb while the model is forgetting everything it learned during SFT. KL divergence is the only reliable early warning for knowledge catastrophe. Set an early stopping threshold (I use 3.0).
+**Monitor KL divergence, not reward curves.** Reward can climb while the policy drifts away from its SFT start. KL divergence was my most reliable early warning of that drift. Set an early stopping threshold (I use 3.0).
 
 **Pick checkpoints by task score, not training loss.** Lower loss often means the model is memorizing training data rather than learning generalizable patterns. The best trading checkpoint was at step 200 with higher loss, not step 352 with lower loss.
 
 **Format compliance is a gate, never a gradient signal.** You expect the agent to follow the output format. If you reward it, the agent will allocate learning capacity to formatting at the expense of the actual task. Make it binary: valid format gets 0, invalid gets -1. No positive reward for doing what's expected.
 
-**Use a stochastic environment.** Static replay lets the model memorize price sequences. A neural world model (or any source of procedural variation) forces the model to learn transferable patterns. This was the single biggest factor in the breakthrough -- the same GRPO approach that failed repeatedly on static data worked immediately on neural data.
+**Use a stochastic environment.** Static replay lets the model memorize price sequences. A neural world model (or any source of procedural variation) forces the model to learn transferable patterns. It was one of five changes in the run that worked (listed above), so I can't say how much of the gain it accounts for alone.
 
 ### Never do this
 
@@ -338,7 +339,7 @@ Patterns that emerged across 15 experiments:
 
 **Don't run long RL training.** Shorter runs with stronger KL constraint (beta=0.05) beat longer runs with weaker constraint (beta=0.01). 300 steps with checkpoints every 50 is better than 1000 steps and hoping for the best. KL drift is cumulative and largely irreversible within a single run.
 
-**Don't use more data when you need better data.** ~11K distilled examples beat 40K templates. The LIMA finding holds in domain-specific settings too. If your model is doing the wrong thing, the answer is rarely "train on more examples of the same quality." It's "train on fewer examples of higher quality."
+**Don't use more data when you need better data.** ~11K distilled examples matched 40K templates (0.399 vs 0.398) with a quarter of the data. The LIMA finding holds in domain-specific settings too. If your model is doing the wrong thing, the answer is rarely "train on more examples of the same quality." It's "train on fewer examples of higher quality."
 
 **Don't expect RAFT to replace SFT or GRPO.** RAFT sits in a narrow sweet spot: the model must be good enough to generate some winners, but not so good that the winners don't teach it anything new. If your win rate is below 20%, do more SFT first. If it's above 50%, move to GRPO.
 
@@ -346,7 +347,7 @@ Patterns that emerged across 15 experiments:
 
 ## The Bigger Picture
 
-The same 7B model went from 0.298 (useless) to 0.537 (actually trading) on the neural environment, not because the model architecture changed, but because the training data, the reward function, and the environment evolved alongside it.
+The same 7B model went from 0.300 to 0.470 on real-data replay (0.298 to 0.537 in the learned environment), not because the model architecture changed, but because the training data, the reward function, and the environment evolved alongside it.
 
 The training pipeline is: SFT (learn format and reasoning) → RAFT (optional, reinforce good behavior) → GRPO (learn from reward signal in a stochastic environment). Each stage depends on the previous one succeeding. Skip SFT and GRPO has nothing to work with. Skip the neural environment and GRPO learns to memorize instead of generalize.
 
@@ -357,7 +358,7 @@ The same pattern applies beyond trading. Any domain where you can define a verif
 ## Resources
 
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/stock-trader-env)
-- **Best model (GRPO neural, 0.537)**: [HuggingFace](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model)
+- **Best model (GRPO neural, 0.470 replay / 0.537 learned env)**: [HuggingFace](https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model)
 - **SFT v3 training data (~11K distilled)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-sft-v3)
 - **Market data (264K rows, 109 stocks)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-market-data)
 - **All models**: [HuggingFace profile](https://huggingface.co/sarthakbiswas)
