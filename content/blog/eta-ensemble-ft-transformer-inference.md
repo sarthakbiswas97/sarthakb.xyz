@@ -34,7 +34,7 @@ categorical_feature: [pickup_zone, dropoff_zone]
 
 One important finding: **10 million training rows worked better than 37 million.** On the full dataset, LightGBM built 138-640 trees and scored 267-274s. On a 10M subsample, it built 81 trees and scored 263s. The theory: outlier trips in the full dataset dilute tree splits, making the learned rules noisier. The tree finds cleaner partitions on cleaner data.
 
-Result: **261.7s MAE** on the full 1.23M-row dev set (the figures above, like the NN's 264s, come from smaller dev samples), with a bias of just **-6.3 seconds**. That's an overall figure. The NN's comparable overall bias, from the previous post's breakdown, is about -35s, and on its rare-pair buckets it runs from -112s to -436s because it interpolates rare pairs toward the mean. I don't have the same per-bucket breakdown for LightGBM, so I can't say how much of its lower bias comes from rare pairs.
+Result: **261.7s MAE** on the full 1.23M-row dev set (the figures above, like the NN's 264s, come from smaller dev samples), with a bias of just **-6.3 seconds**. That's an overall figure. The NN's comparable overall bias, from the previous post's breakdown (an earlier NN version), is about -35s, and on its rare-pair buckets it runs from -112s to -436s because it interpolates rare pairs toward the mean. I don't have the same per-bucket breakdown for LightGBM, so I can't say how much of its lower bias comes from rare pairs.
 
 The top features by gain: `pair_mean_smoothed`, `dropoff_zone`, `pickup_zone`, `pair_median`, `pair_std`. Zone IDs are in the top 3 -- the tree is directly learning zone-level patterns that the NN handles through embeddings.
 
@@ -148,7 +148,7 @@ Why not equal weights? The NN is more precise on common routes (which make up 71
 
 The curve is relatively flat between 0.4 and 0.6 for the NN weight. The ensemble is robust to weight perturbation -- a good sign that it's capturing real complementarity, not noise.
 
-Final result: **253 seconds MAE** on the dev set, 28% below the XGBoost baseline of 351 seconds.
+Final result: **253 seconds MAE** on the challenge's Dev set, 28% below the XGBoost baseline's 351 seconds on the same set.
 
 ---
 

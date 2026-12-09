@@ -40,7 +40,7 @@ The output has to survive an in-place editor, so the rules are strict:
 
 The design vocabulary was fixed: 14 archetypes, 10 looks (editorial, brutalist, swiss-white, mono-dark…) and 25 palettes, each with typography mined from real designs.
 
-Why train a model instead of prompting a frontier one per slide? Consistency inside a fixed design system, a strict output contract that a small model could learn, and every generation becoming a training record for later.
+Why train a model instead of prompting a frontier one per slide? Consistency inside a fixed design system, and a strict output contract that a small model could learn.
 
 ---
 
@@ -138,7 +138,7 @@ The final round (v3) trained on 135 rows of gold slides. A rank sweep showed ran
 
 ## Serving: Every Byte Must Match
 
-The serving path takes best-of-N: **N = 4** parallel samples at temperature 0.6 (the serving endpoint doesn't support `n > 1`, so they're separate calls), max 6,144 tokens, any output that didn't finish cleanly rejected. Each candidate is rendered and scored with a port of the training repo's scorer:
+The serving path takes best-of-N: **N = 4** parallel samples at temperature 0.6 (the serving endpoint doesn't support `n > 1`, so they're separate calls), max 6,144 tokens, any output that didn't finish cleanly rejected. Each candidate is rendered and scored with the same scorer used in training:
 
 - **hard gates:** valid HTML, at least 3 distinct palette tokens used, no off-palette saturated colours, completeness ≥ 0.9 (each content string at ≥ 70% word recall), no overflow (more than 32 px clipped on any side), no collision (more than 30% overlap), no leaked escaped tags,
 - **ranking:** passes the gates, then no overflow, then vertical fill inside [0.42, 0.70], then completeness, then distance to that band.
@@ -147,12 +147,11 @@ The system prompt in serving is **byte-identical** to the one the model was trai
 
 Integration surfaced a whole class of train/serve skew. Each one would have quietly degraded the model:
 
-- **Archetypes.** The app tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
-- **Looks.** Mapping the app's themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
+- **Archetypes.** The host system tagged slides with 4 types; the model knew 14. A deterministic content-shape → archetype map fixed it.
+- **Looks.** Mapping the host system's themes to the nearest look reached only 5 of the 10 trained looks. Feeding the 25 training palettes directly fixed it.
 - **Fill metric.** Training scored vertical fill as a 1-D band; the serving renderer measured 2-D area coverage. I added a vertical-fill measure so the band meant the same thing in both places.
 - **Image slots** rendered as 0×0 until filled, so image slides scored as empty. Scoring now fills the slot with a placeholder first.
 - **The picker preferred the worst slide.** When no candidate passed every gate, the first ranking used raw vertical fill as its last key, so it chose the *most overflowing* slide (fill > 1.0 means content clipped off the frame). Adding a no-overflow key and ranking by distance from the band fixed it.
-- **Training-record index.** The record of which candidate won indexed the filtered pool, not the stored candidate list, so it would have credited the wrong slide as the winner.
 
 ---
 

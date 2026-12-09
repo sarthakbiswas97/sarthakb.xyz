@@ -6,7 +6,7 @@ tags: ["post-training", "lora", "distillation", "evals", "qwen", "fp8", "vllm"]
 ogImage: "/blog/og-notes-model.png"
 ---
 
-Here's the line of models, in order. Like last time, the failures did most of the teaching.
+Here's the line of models, in order. The failures did most of the teaching.
 
 | # | Model | Base | Train rows | Result | What happened |
 |---|-------|------|------------|--------|---------------|
@@ -211,7 +211,7 @@ A later review on realistic prose found the first guard dropping 7 of 24 realist
 
 Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaNet (linear attention) and 8 are full attention**. That shaped everything about running it.
 
-**Batched generation corrupts it.** HuggingFace batched generation with left padding feeds pad tokens into the DeltaNet's recurrent state. Outputs silently degrade. Generate per row or use vLLM.
+**Per-row generation, as a precaution.** I generated per row rather than in left-padded batches, out of caution that pad tokens could leak into the DeltaNet's recurrent state. I never tested the batched path, so treat that as a precaution, not a finding.
 
 **A LoRA merge isn't servable as-is.** The model ships as a multimodal composite with a small vision tower. Merging the LoRA produces a text-only config that vLLM rejects, so I overlay the 320 fine-tuned tensors onto the stock 632-key composite.
 
@@ -219,7 +219,7 @@ Qwen3.5-4B is not a plain transformer: 32 layers, of which **24 are Gated-DeltaN
 
 **A decode-cost model that overruled me.** I had asked for an L4 GPU with FP8. Before renting one I modelled decode step time from first principles: a fixed overhead plus bytes read per step divided by memory bandwidth, where the bytes include the weights, the KV cache on the 8 attention layers (32 KiB per token) and the **49 MiB DeltaNet recurrent state per sequence**, read and written every step. Halving the weights with FP8 does not halve decode time when the recurrent state is that large. Calibrated on the A10 I already had (26.8 ms predicted, 26.4 ms measured), it said an L4 would take 37–101 seconds for a 1,280-token notes call depending on load, failing a 45-second bar with no setting to fix it. For a Blackwell card it predicted 20 s alone and 25 s at 12 sequences; a probe measured 14.5 s and 20.9 s. On the new card the model over-predicted by 16–28%: good enough to rule an option out, not to plan capacity.
 
-**Foreground is the bar.** The model ended up sharing one GPU with the embedding and reranking models. The first load test failed: under note-taking load, foreground retrieval latency rose to **5.5× idle**. The rule I set was that background work may be slow but foreground retrieval must not be. Capping the note-taking model's concurrent slots from 12 to 4 brought foreground latency back to **0.84–1.04× idle**.
+**Foreground is the bar.** The model shared one GPU with latency-sensitive models. The first load test failed: under note-taking load, foreground latency rose to **5.5× idle**. The rule I set was that background work may be slow but foreground work must not be. Capping the note-taking model's concurrent slots from 12 to 4 brought foreground latency back to **0.84–1.04× idle**.
 
 **Silent weight corruption.** Two downloads of the 9.3 GB weights arrived at exactly the right size with two different wrong checksums. From then on, weights went straight from training to the model hub and were fetched by commit and verified by hash.
 

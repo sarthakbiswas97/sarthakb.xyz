@@ -263,7 +263,7 @@ A deliberate simplification: **agent actions do not affect market prices**. This
 
 The static vs neural comparison tells the story. SFT v3 scored 0.399 on static replay but 0.417 on neural. Models that never trained against either environment score about the same on both (base 0.300 vs 0.298, SFT v3 0.399 vs 0.417), so the learned environment grades on roughly the same scale as real data; the 0.02 gap is small and I don't have run-to-run variance for it. What it adds is variety: every episode generates new price paths, so an agent training against it can't memorize a sequence.
 
-When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the best model scored 0.470 on real-data replay (base 0.300), still slightly below the grader's 0.5 buy-and-hold mark, and 0.537 in the learned environment it trained against (base 0.298). It was the first GRPO run to beat SFT. That run also changed the starting checkpoint, run length, KL penalty and HOLD penalties, so I can't credit the environment alone, but none of my earlier GRPO runs on static replay got there.
+When GRPO was later run against the neural environment (covered in the [next post](/blog/training-llm-stock-trader-sft-grpo)), the best model scored 0.470 on real-data replay (base 0.300), still slightly below the grader's 0.5 buy-and-hold mark, and 0.537 in the learned environment it trained against (base 0.298; not a held-out number, since the world model was trained on all dates, including the test period). It was the first GRPO run to beat SFT. That run also changed the starting checkpoint, run length, KL penalty and HOLD penalties, so I can't credit the environment alone, but none of my earlier GRPO runs on static replay got there.
 
 ---
 
@@ -294,5 +294,4 @@ What I'd tell someone building an RL environment for LLM agents:
 - **Live environment**: [HuggingFace Spaces](https://huggingface.co/spaces/sarthakbiswas/stock-trader-env)
 - **Code**: [GitHub](https://github.com/sarthakbiswas97/stock-trader-env)
 - **Market data (264K rows, 109 stocks)**: [HuggingFace Dataset](https://huggingface.co/datasets/sarthakbiswas/stock-trader-market-data)
-- **World model validation**: [results/comparison_results.png](https://github.com/sarthakbiswas97/stock-trader-env/tree/main/results)
 - **Next post**: [From 0.300 to 0.470: Training an LLM Stock Trader with SFT and GRPO](/blog/training-llm-stock-trader-sft-grpo)

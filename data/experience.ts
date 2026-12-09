@@ -36,7 +36,7 @@ export const experiences = [
           {
             title: "agentic model (post-training)",
             description:
-              "built the eval first: simulated tools, scored on the final state, with the scorer itself checked as a classifier (f1 0.81 → 0.98) before any result was trusted. then qlora sft on qwen3-32b took held-out task success from 18% to 42% (71 unseen simulated tasks, p = 2e-5, 0 regressions). dpo, rft and grpo on the 8b didn't beat sft. an untrained newer open model then matched the reference model in the full agent loop, so further fine-tuning wasn't justified.",
+              "built the eval first: simulated tools, scored on the final state, with the scorer itself checked as a classifier (f1 0.81 → 0.98) before any result was trusted. then qlora sft on qwen3-32b took held-out task success from 18% to 42% (71 unseen simulated tasks, p = 2e-5, 0 regressions). dpo, rft and grpo didn't clear their bars or transfer. an untrained newer open model then matched the reference model in the full agent loop, so further fine-tuning wasn't justified.",
             href: "/blog/post-training-an-agentic-llm",
           },
           {
@@ -53,7 +53,7 @@ export const experiences = [
           {
             title: "inference",
             description:
-              "fp8-quantized a 4b hybrid linear-attention model within a pre-set llm-judge bar (+1.7 pts [0, 5] vs a +5 limit). modelled decode cost from weights, kv-cache and recurrent-state traffic over memory bandwidth; fit on one measured point, it ran 16–28% pessimistic on new hardware and ruled out a cheaper gpu before any benchmark. served a 4b llm on the same gpu as latency-sensitive embedding and rerank models: the first load test failed (search 5.5× slower than idle under llm load), so i capped the llm's concurrent slots (12 → 4) until search latency was back to ~1× idle.",
+              "fp8-quantized a 4b hybrid linear-attention model within a pre-set llm-judge bar (+1.7 pts [0, 5] vs a +5 limit). modelled decode cost from weights, kv-cache and recurrent-state traffic over memory bandwidth; fit on one measured point, it ran 16–28% pessimistic on new hardware and ruled out a cheaper gpu before any benchmark. served a 4b llm on the same gpu as latency-sensitive models: the first load test failed (foreground latency 5.5× idle under llm load), so i capped the llm's concurrent slots (12 → 4) until foreground latency was back to ~1× idle.",
           },
           {
             title: "knowledge graph & access",

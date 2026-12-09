@@ -39,7 +39,7 @@ An agent loop is not a chat completion. On every turn the model reads a long sys
 
 The reference was a strong hosted model. The question I wrote down at the start:
 
-> Does scorer-filtered SFT move a stock open model toward the reference model on our eval?
+> Does scorer-filtered SFT move a stock open model toward the reference model on my eval?
 
 The metric was reliability: pass^k, not just pass@1. A model that is right 60% of the time on one sample and 20% of the time across five samples is not reliable, and reliability is what an agent loop needs.
 
@@ -168,7 +168,7 @@ There was a second, quieter bug. The abort metric I'd planned to watch, reward a
 
 ## RL: Sharper, Not Broader
 
-**Rejection-sampling fine-tuning.** Sample the champion K=8 times per task through the real loop, keep the winners, mix in replay, train at 10× lower LR. 157 winners + 90 replay rows. Target families went 0.333 → 0.400 (+6.7 points) with zero erosion on the strong families. The bar I'd set was +8. Missed by 1.3, not promoted.
+**Rejection-sampling fine-tuning.** Sample the champion K=8 times per task through the real loop, keep the winners, mix in replay, train at 10× lower LR. 157 winners + 90 replay rows. Target families went 0.333 → 0.400 (+6.7 points) with zero erosion on the strong families. The bar I'd set was +8. Missed by 1.3, so I didn't adopt it.
 
 **The reward that almost taught refusals.** Before spending GPU on the next RL round, I ran the reward offline on a local server. The single-turn behaviour looked fine (89% correct routing). The multi-turn smoke test showed the real failure: when the model didn't know something, it deflected ("That's a hardware spec I can't read, ask the vendor") and the crude verifier **passed** the deflection. RL would have harvested refusals as winners and reinforced them. One regex and two GPU rounds avoided, one of them harmful.
 
@@ -188,7 +188,7 @@ The next morning I audited the checkers instead of celebrating.
 
 - The **correction** checker only measured word overlap. It passed "reworded but ignored the correction." It scored 8/8 on every arm, including the model I knew was bad at it. Proof case: "20% of 150 is 30" → user: "I meant 250" → model: "the figure comes out to 30." Old checker: PASS.
 - The **task-switch** checker scored switching into an unavailable task at random.
-- The **presentation** checker passed a pure lead-in ("Here are your emails:") with zero items. The **grounding** checker only checked length.
+- The **presentation** checker passed a pure lead-in ("Here are your results:") with zero items. The **grounding** checker only checked length.
 
 Then I attacked my own fixes and found three more bugs, including a substring collision: "50" is a substring of "250", so a stale echoed answer false-passed the new correction check. Final state: 26/26 adversarial golden tests.
 
