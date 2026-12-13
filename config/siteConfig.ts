@@ -25,7 +25,7 @@ const currentPosition = {
 export const siteConfig = {
   name: user.name,
   title: user.name + " - " + user.role,
-  description: `${currentPosition.jobTitle} at ${currentPosition.employer.name}. I post-train small open models (LoRA, DPO, GRPO), build blind, pre-registered evals, serve models efficiently (vLLM, FP8), and design RAG and agent-memory systems.`,
+  description: `${currentPosition.jobTitle}, most recently at ${currentPosition.employer.name}. I post-train small open models (LoRA, DPO, GRPO), build blind, pre-registered evals, serve models efficiently (vLLM, FP8), and design RAG and agent-memory systems.`,
   url: "https://sarthakb.xyz",
   ogImage: "/og.png",
   currentPosition,

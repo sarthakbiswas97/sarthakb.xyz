@@ -18,7 +18,7 @@ export const experiences = [
     roles: [
       {
         title: "applied ai engineer",
-        period: "jun 2026 - present",
+        period: "jun 2026 - dec 2026",
         type: "full time, remote",
         description:
           "post-training small open models and the evals that judge them, and designing the memory layer of a rag context engine.",
@@ -95,7 +95,7 @@ export const experiences = [
     roles: [
       {
         title: "ai engineer",
-        period: "nov 2025 - apr 2026",
+        period: "jul 2025 - apr 2026",
         type: "full time, remote",
         description:
           "built an ai video generation pipeline, llm orchestration, fine-tuning data pipelines, rag search and a recommender for an edtech platform.",

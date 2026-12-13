@@ -52,11 +52,6 @@ export default function RootLayout({
       siteConfig.links.github,
       siteConfig.links.huggingface,
     ],
-    worksFor: {
-      "@type": "Organization",
-      name: siteConfig.currentPosition.employer.name,
-      url: siteConfig.currentPosition.employer.url,
-    },
     address: {
       "@type": "PostalAddress",
       addressLocality: city,
