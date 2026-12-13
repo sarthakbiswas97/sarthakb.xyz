@@ -1,0 +1,182 @@
+%-------------------------
+% Resume in LaTeX (Jake's resume style)
+% Sarthak Biswas
+%-------------------------
+
+\documentclass[letterpaper,10pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\usepackage{amssymb}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.55in}
+\addtolength{\evensidemargin}{-0.55in}
+\addtolength{\textwidth}{1.1in}
+\addtolength{\topmargin}{-0.6in}
+\addtolength{\textheight}{1.2in}
+
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Section formatting
+\titleformat{\section}{
+  \vspace{-5pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{{#1 \vspace{-2pt}}}
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textbf{#2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-1pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & \textbf{\small #2} \\
+    \end{tabular*}\vspace{0pt}
+}
+
+\newcommand{\resumeGroup}[1]{
+  \item[]\hspace{-0.12in}\small\textbf{\textit{#1}}
+}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in, label={}, itemsep=0pt, topsep=2pt]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[label={--}, leftmargin=0.12in, itemsep=0pt, parsep=0pt, topsep=1pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{3pt}}
+
+%-------------------------------------------
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    {\Huge \scshape Sarthak Biswas} \\ \vspace{1pt}
+    \small \faMapMarker*\ Bangalore, India \quad
+    \faPhone*\ +91 98077 77417 \quad
+    \faEnvelope\ \href{mailto:sarthak.sbiswas@gmail.com}{\underline{sarthak.sbiswas@gmail.com}} \quad
+    \faLinkedin\ \href{https://linkedin.com/in/sarthak-biswas}{\underline{LinkedIn}} \\
+    \faGithub\ \href{https://github.com/sarthakbiswas97}{\underline{GitHub}} \quad
+    \faGlobe\ \href{https://huggingface.co/sarthakbiswas}{\underline{HF}} \quad
+    \faGlobe\ \href{https://sarthakb.xyz}{\underline{sarthakb.xyz}}
+\end{center}
+
+%-----------SUMMARY-----------
+\section{Summary}
+\small{AI engineer: I post-train small open models (LoRA SFT, DPO, GRPO) and build the memory and retrieval systems agents run on. I check the eval before I trust the model, and I know when not to train. Write-ups: \href{https://sarthakb.xyz/writes}{\underline{sarthakb.xyz/writes}}.}
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Libra AI {\normalfont | PyTorch, TRL, PEFT, vLLM, TEI, Qdrant, PostgreSQL, TypeScript | Modal, Tinker}}{Remote}
+      {Applied AI Engineer}{Jun 2026 -- Dec 2026}
+      \resumeItemListStart
+        \resumeGroup{Agent memory \& retrieval}
+        \resumeItem{Designed and built most of the \textbf{agent-memory layer} of a TypeScript RAG context engine; facts resolved by code.}
+        \resumeItem{Memory extraction where the LLM only proposes and code accepts facts \textbf{grounded in the user's own words}; extraction precision \textbf{90.9\%} $\rightarrow$ \textbf{97.7\%} at 100\% recall (synthetic adversarial set).}
+        \resumeItem{Debugged silent \textbf{memory-recall failures} via per-turn traces: misleading log, cold connections, undersized budget.}
+        \resumeItem{\textbf{Knowledge graph in Postgres} (recursive CTEs, per-hop access checks), not a graph DB: p95 $<$\textbf{10 ms}, 400k synthetic edges.}
+        \resumeItem{\textbf{LLM-data safeguards}: fail-closed secret scrubbing (\textbf{80/80} caught, 0/732 false alarms), content-free traces, privacy taint.}
+        \resumeGroup{Post-training, evals \& inference}
+        \resumeItem{Built a simulated-tool \textbf{agent eval} and checked its scorer (F1 0.81 $\rightarrow$ 0.98); QLoRA SFT on \textbf{Qwen3-32B}: unseen tasks \textbf{18\%} $\rightarrow$ \textbf{42\%} (n=71, p=2e-5, 0 regressions); an untrained newer model then matched the reference, so more fine-tuning wasn't justified.}
+        \resumeItem{\textbf{Synthetic-data pipeline} and \textasciitilde20 LoRA fine-tunes; \textbf{Qwen3.5-4B} cut blind LLM-judge hard errors \textbf{28\%} $\rightarrow$ \textbf{11\%} (synthetic docs); code checks beat more data: planted false statements \textbf{21/64} $\rightarrow$ \textbf{0/64} (in-sample).}
+        \resumeItem{Designed \textbf{pre-registered}, blind \textbf{LLM-judged evals} (sealed keys, planted controls); whole-doc reading raised late-fact recall \textbf{1\%} $\rightarrow$ \textbf{32\%} (80 synthetic docs, p=1.5e-11).}
+        \resumeItem{\textbf{FP8}-quantized a 4B hybrid linear-attention model within a pre-set LLM-judge bar; a bandwidth-based \textbf{decode-cost model} ruled out a cheaper GPU; capped LLM concurrency on a shared GPU after a load test showed foreground latency at 5.5$\times$ idle.}
+        \resumeItem{Fine-tuned \textbf{RoBERTa-MNLI} on 90 rows: \textbf{40/41}, level with an LLM; a blind LLM relabel overturned 9 of 41 labels.}
+        \resumeItem{\textbf{Slide model} (Qwen MoE, LoRA): best-of-N + layout verifier cut held-out failures \textbf{8} $\rightarrow$ \textbf{0} (n=14); root cause was the prompt.}
+      \resumeItemListEnd
+
+    \resumeSubheading
+      {Doubtflix (AIPrep) {\normalfont | FastAPI, PostgreSQL, Docker, S3 | HF, Unsloth AI}}{Remote}
+      {AI Engineer}{Jul 2025 -- Apr 2026}
+      \resumeItemListStart
+        \resumeItem{\textbf{AI video generation pipeline} built from scratch: \textbf{Manim + ElevenLabs TTS}, narration in \textbf{14+ languages}.}
+        \resumeItem{\textbf{Multi-stage LLM pipeline} with model routing, tool calling, and async task execution.}
+        \resumeItem{\textbf{SFT/DPO data pipelines} using \textbf{Unsloth AI}, curated datasets across 13 subjects for domain-specific fine-tuning.}
+        \resumeItem{\textbf{RAG search} over educational content with contextual retrieval.}
+        \resumeItem{\textbf{Personalized recommendation engine}: \textbf{collaborative filtering}, vector embeddings, weighted ranking, cold-start handling.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%-----------PROJECTS-----------
+\section{Projects}
+  \resumeSubHeadingListStart
+
+    \resumeProjectHeading
+      {\textbf{LLM Stock Trader, Fine-Tuning \& RL Alignment} $|$ \emph{DeepSeek 7B, Unsloth, LoRA, TRL, GRPO}}{\href{https://github.com/sarthakbiswas97/stock-trader-env}{GitHub} $|$ \href{https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model}{HF}}
+      \resumeItemListStart
+        \resumeItem{\textbf{13 LoRA training runs} (SFT $\rightarrow$ GRPO) on DeepSeek-R1-Distill-7B; diagnosed and fixed three RL failures (hold collapse, format reward hacking, KL drift). Real-data replay \textbf{0.300} $\rightarrow$ \textbf{0.470} (0.537 in the learned environment).}
+        \resumeItem{\textbf{11K reverse-distilled} SFT examples matched a 40K template set; format became a gate, not a reward.}
+      \resumeItemListEnd
+
+    \resumeProjectHeading
+      {\textbf{Stock Trader RL Environment (OpenEnv)} $|$ \emph{Python, FastAPI, Pydantic, Docker, HF Spaces}}{\href{https://github.com/sarthakbiswas97/stock-trader-env}{GitHub} $|$ \href{https://huggingface.co/spaces/sarthakbiswas/stock-trader-env}{HF}}
+      \resumeItemListStart
+        \resumeItem{\textbf{Meta PyTorch OpenEnv Hackathon} finalist, top 800 of 32,000+ teams. RL environment for daily trading on NIFTY stocks.}
+        \resumeItem{Five-tier curriculum (3 graded tasks), regime gates, FeatureEngine (RSI, MACD, Bollinger), Graders (Sharpe, discipline, risk).}
+        \resumeItem{\textbf{1.22M-param causal transformer} world model (MDN, 3 Gaussians) as synthetic training environment for GRPO.}
+      \resumeItemListEnd
+
+    \resumeProjectHeading
+      {\textbf{ETA Prediction Engine} $|$ \emph{Python, PyTorch, LightGBM, MLflow, Docker}}{\href{https://github.com/sarthakbiswas97/eta-engine}{GitHub} $|$ \href{https://huggingface.co/sarthakbiswas/eta-engine}{HF}}
+      \resumeItemListStart
+        \resumeItem{\textbf{3-model ensemble} (neural net + LightGBM + FT-Transformer) on \textbf{37M trips}, \textbf{253s MAE} (dev set), \textbf{28\% better than XGBoost baseline}, inference \textasciitilde4ms on CPU.}
+        \resumeItem{\textbf{26 features} with \textbf{Bayesian-shrunk zone-pair statistics} across 6 time buckets; zone-pair stats alone beat XGBoost.}
+        \resumeItem{\textbf{Dual-branch embedding network} (560K params) with learned zone embeddings, \textbf{FT-Transformer from scratch} (406K $\rightarrow$ 169K params), \textbf{ONNX Runtime} inference from 11ms to 4ms.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeProjectHeading
+      {\textbf{Rajasthan Technical University} $|$ \emph{B.Tech in Information Technology}}{\textit{\normalfont Kota, Rajasthan}}
+  \resumeSubHeadingListEnd
+
+%-----------SKILLS-----------
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0in, label={}, topsep=2pt]
+    \small{\item{
+     \textbf{Languages}: Python, TypeScript, SQL \\
+     \textbf{AI / ML}: PyTorch, HF Transformers, TRL, PEFT, Unsloth AI, vLLM, TEI, llm-compressor, Qdrant, Modal, Tinker, Scikit-learn \\
+     \textbf{Techniques}: LLM Fine-tuning, Reinforcement Learning, Deep Learning, RAG, Feature Engineering, Data Pipelines \\
+     \textbf{Data / Libraries}: Pandas, NumPy, OpenCV, NLTK, Matplotlib \\
+     \textbf{Backend / Databases}: FastAPI, Celery, Redis, PostgreSQL, Hatchet \\
+     \textbf{Cloud / DevOps / MLOps}: AWS/GCP, DigitalOcean, Docker, CI/CD, GitHub Actions
+    }}
+ \end{itemize}
+
+\end{document}
