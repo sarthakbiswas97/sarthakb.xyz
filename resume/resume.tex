@@ -83,16 +83,17 @@
     {\Huge \scshape Sarthak Biswas} \\ \vspace{1pt}
     \small \faMapMarker*\ Bangalore, India \quad
     \faPhone*\ +91 98077 77417 \quad
-    \faEnvelope\ \href{mailto:sarthak.sbiswas@gmail.com}{\underline{sarthak.sbiswas@gmail.com}} \quad
-    \faLinkedin\ \href{https://linkedin.com/in/sarthak-biswas}{\underline{LinkedIn}} \\
+    \faEnvelope\ \href{mailto:sarthak.sbiswas@gmail.com}{\underline{sarthak.sbiswas@gmail.com}} \\
+    \faGlobe\ \href{https://sarthakb.xyz}{\underline{sarthakb.xyz}} \quad
+    \faPen\ \href{https://sarthakb.xyz/writes}{\underline{Technical write-ups}} \quad
     \faGithub\ \href{https://github.com/sarthakbiswas97}{\underline{GitHub}} \quad
-    \faGlobe\ \href{https://huggingface.co/sarthakbiswas}{\underline{HF}} \quad
-    \faGlobe\ \href{https://sarthakb.xyz}{\underline{sarthakb.xyz}}
+    \faGlobe\ \href{https://huggingface.co/sarthakbiswas}{\underline{Hugging Face}} \quad
+    \faLinkedin\ \href{https://linkedin.com/in/sarthak-biswas}{\underline{LinkedIn}}
 \end{center}
 
 %-----------SUMMARY-----------
 \section{Summary}
-\small{AI engineer: I post-train small open models (LoRA SFT, DPO, GRPO) and build the memory and retrieval systems agents run on. I check the eval before I trust the model, and I know when not to train. Write-ups: \href{https://sarthakb.xyz/writes}{\underline{sarthakb.xyz/writes}}.}
+\small{Applied AI Engineer focused on LLM post-training, agent architecture and ML systems. Experience across model alignment, memory and retrieval infrastructure, evaluation frameworks, and production inference.}
 
 %-----------EXPERIENCE-----------
 \section{Experience}
@@ -102,30 +103,20 @@
       {Libra AI {\normalfont | PyTorch, TRL, PEFT, vLLM, TEI, Qdrant, PostgreSQL, TypeScript | Modal, Tinker}}{Remote}
       {Applied AI Engineer}{Jun 2026 -- Dec 2026}
       \resumeItemListStart
-        \resumeGroup{Agent memory \& retrieval}
-        \resumeItem{Designed and built most of the \textbf{agent-memory layer} of a TypeScript RAG context engine; facts resolved by code.}
-        \resumeItem{Memory extraction where the LLM only proposes and code accepts facts \textbf{grounded in the user's own words}; extraction precision \textbf{90.9\%} $\rightarrow$ \textbf{97.7\%} at 100\% recall (synthetic adversarial set).}
-        \resumeItem{Debugged silent \textbf{memory-recall failures} via per-turn traces: misleading log, cold connections, undersized budget.}
-        \resumeItem{\textbf{Knowledge graph in Postgres} (recursive CTEs, per-hop access checks), not a graph DB: p95 $<$\textbf{10 ms}, 400k synthetic edges.}
-        \resumeItem{\textbf{LLM-data safeguards}: fail-closed secret scrubbing (\textbf{80/80} caught, 0/732 false alarms), content-free traces, privacy taint.}
-        \resumeGroup{Post-training, evals \& inference}
-        \resumeItem{Built a simulated-tool \textbf{agent eval} and checked its scorer (F1 0.81 $\rightarrow$ 0.98); QLoRA SFT on \textbf{Qwen3-32B}: unseen tasks \textbf{18\%} $\rightarrow$ \textbf{42\%} (n=71, p=2e-5, 0 regressions); an untrained newer model then matched the reference, so more fine-tuning wasn't justified.}
-        \resumeItem{\textbf{Synthetic-data pipeline} and \textasciitilde20 LoRA fine-tunes; \textbf{Qwen3.5-4B} cut blind LLM-judge hard errors \textbf{28\%} $\rightarrow$ \textbf{11\%} (synthetic docs); code checks beat more data: planted false statements \textbf{21/64} $\rightarrow$ \textbf{0/64} (in-sample).}
-        \resumeItem{Designed \textbf{pre-registered}, blind \textbf{LLM-judged evals} (sealed keys, planted controls); whole-doc reading raised late-fact recall \textbf{1\%} $\rightarrow$ \textbf{32\%} (80 synthetic docs, p=1.5e-11).}
-        \resumeItem{\textbf{FP8}-quantized a 4B hybrid linear-attention model within a pre-set LLM-judge bar; a bandwidth-based \textbf{decode-cost model} ruled out a cheaper GPU; capped LLM concurrency on a shared GPU after a load test showed foreground latency at 5.5$\times$ idle.}
-        \resumeItem{Fine-tuned \textbf{RoBERTa-MNLI} on 90 rows: \textbf{40/41}, level with an LLM; a blind LLM relabel overturned 9 of 41 labels.}
-        \resumeItem{\textbf{Slide model} (Qwen MoE, LoRA): best-of-N + layout verifier cut held-out failures \textbf{8} $\rightarrow$ \textbf{0} (n=14); root cause was the prompt.}
+        \resumeItem{\textbf{Agent Memory \& Context Engineering}: Persistent memory architecture with factual grounding, knowledge graphs, memory lifecycle management and permission-aware retrieval. Achieved \textbf{97.7\%} extraction precision on a synthetic adversarial benchmark.}
+        \resumeItem{\textbf{LLM Post-Training}: Supervised fine-tuning (SFT), preference optimization (DPO), reinforcement learning (GRPO) and knowledge distillation for tool-using agents, document understanding and structured generation.}
+        \resumeItem{\textbf{Data \& Evaluation}: Synthetic data generation pipelines, outcome-based agent evaluations, automated verification and blind model benchmarking. Improved task suggestion accuracy from \textbf{68\%} to \textbf{93\%} in internal evaluations.}
+        \resumeItem{\textbf{ML Infrastructure}: Self-hosted model serving, embedding and reranking infrastructure, FP8 quantization and GPU resource optimization, reducing model serving costs by \textbf{32\%}.}
+        \resumeItem{\textbf{Agent Systems}: End-to-end project-scoped agents, self-recovering task execution, resilient data ingestion, privacy safeguards and observability.}
       \resumeItemListEnd
 
     \resumeSubheading
-      {Doubtflix (AIPrep) {\normalfont | FastAPI, PostgreSQL, Docker, S3 | HF, Unsloth AI}}{Remote}
+      {\href{https://promptanim.com/}{PromptAnim} {\normalfont | Manim, ElevenLabs, FastAPI, PostgreSQL, Docker, S3 | HF, Unsloth AI}}{Remote}
       {AI Engineer}{Jul 2025 -- Apr 2026}
       \resumeItemListStart
-        \resumeItem{\textbf{AI video generation pipeline} built from scratch: \textbf{Manim + ElevenLabs TTS}, narration in \textbf{14+ languages}.}
-        \resumeItem{\textbf{Multi-stage LLM pipeline} with model routing, tool calling, and async task execution.}
-        \resumeItem{\textbf{SFT/DPO data pipelines} using \textbf{Unsloth AI}, curated datasets across 13 subjects for domain-specific fine-tuning.}
-        \resumeItem{\textbf{RAG search} over educational content with contextual retrieval.}
-        \resumeItem{\textbf{Personalized recommendation engine}: \textbf{collaborative filtering}, vector embeddings, weighted ranking, cold-start handling.}
+        \resumeItem{End-to-end AI video generation pipeline powering \textbf{280K+ videos} across \textbf{14+ languages} through programmatic animation and synchronized narration.}
+        \resumeItem{Multi-stage LLM orchestration with model routing, tool calling and asynchronous execution.}
+        \resumeItem{Domain-specific SFT/DPO datasets across \textbf{13 subjects} and contextual retrieval over educational content.}
       \resumeItemListEnd
 
   \resumeSubHeadingListEnd
@@ -135,26 +126,17 @@
   \resumeSubHeadingListStart
 
     \resumeProjectHeading
-      {\textbf{LLM Stock Trader, Fine-Tuning \& RL Alignment} $|$ \emph{DeepSeek 7B, Unsloth, LoRA, TRL, GRPO}}{\href{https://github.com/sarthakbiswas97/stock-trader-env}{GitHub} $|$ \href{https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model}{HF}}
+      {\textbf{LLM Alignment \& Reinforcement Learning Environment} $|$ \emph{OpenEnv Hackathon Finalist}}{\href{https://github.com/sarthakbiswas97/stock-trader-env}{GitHub} $|$ \href{https://huggingface.co/spaces/sarthakbiswas/stock-trader-env}{Env} $|$ \href{https://huggingface.co/sarthakbiswas/stock-trader-grpo-neural-model}{Model}}
       \resumeItemListStart
-        \resumeItem{\textbf{13 LoRA training runs} (SFT $\rightarrow$ GRPO) on DeepSeek-R1-Distill-7B; diagnosed and fixed three RL failures (hold collapse, format reward hacking, KL drift). Real-data replay \textbf{0.300} $\rightarrow$ \textbf{0.470} (0.537 in the learned environment).}
-        \resumeItem{\textbf{11K reverse-distilled} SFT examples matched a 40K template set; format became a gate, not a reward.}
+        \resumeItem{Reinforcement learning environment for financial decision-making, featuring curriculum learning, risk-aware rewards and a transformer-based world model.}
+        \resumeItem{LLM alignment through SFT and GRPO, with reward engineering, policy evaluation and real-market data replay.}
       \resumeItemListEnd
 
     \resumeProjectHeading
-      {\textbf{Stock Trader RL Environment (OpenEnv)} $|$ \emph{Python, FastAPI, Pydantic, Docker, HF Spaces}}{\href{https://github.com/sarthakbiswas97/stock-trader-env}{GitHub} $|$ \href{https://huggingface.co/spaces/sarthakbiswas/stock-trader-env}{HF}}
+      {\textbf{ETA Prediction Engine} $|$ \emph{Python, PyTorch, LightGBM, FT-Transformer, ONNX}}{\href{https://github.com/sarthakbiswas97/eta-engine}{GitHub} $|$ \href{https://huggingface.co/sarthakbiswas/eta-engine}{Hugging Face}}
       \resumeItemListStart
-        \resumeItem{\textbf{Meta PyTorch OpenEnv Hackathon} finalist, top 800 of 32,000+ teams. RL environment for daily trading on NIFTY stocks.}
-        \resumeItem{Five-tier curriculum (3 graded tasks), regime gates, FeatureEngine (RSI, MACD, Bollinger), Graders (Sharpe, discipline, risk).}
-        \resumeItem{\textbf{1.22M-param causal transformer} world model (MDN, 3 Gaussians) as synthetic training environment for GRPO.}
-      \resumeItemListEnd
-
-    \resumeProjectHeading
-      {\textbf{ETA Prediction Engine} $|$ \emph{Python, PyTorch, LightGBM, MLflow, Docker}}{\href{https://github.com/sarthakbiswas97/eta-engine}{GitHub} $|$ \href{https://huggingface.co/sarthakbiswas/eta-engine}{HF}}
-      \resumeItemListStart
-        \resumeItem{\textbf{3-model ensemble} (neural net + LightGBM + FT-Transformer) on \textbf{37M trips}, \textbf{253s MAE} (dev set), \textbf{28\% better than XGBoost baseline}, inference \textasciitilde4ms on CPU.}
-        \resumeItem{\textbf{26 features} with \textbf{Bayesian-shrunk zone-pair statistics} across 6 time buckets; zone-pair stats alone beat XGBoost.}
-        \resumeItem{\textbf{Dual-branch embedding network} (560K params) with learned zone embeddings, \textbf{FT-Transformer from scratch} (406K $\rightarrow$ 169K params), \textbf{ONNX Runtime} inference from 11ms to 4ms.}
+        \resumeItem{\textbf{Three-model ensemble} trained on \textbf{37M trip records}, combining neural networks, LightGBM and FT-Transformer to achieve \textbf{28\% lower prediction error} than the baseline.}
+        \resumeItem{Custom feature engineering, learned spatial embeddings and ONNX optimization, achieving approximately \textbf{4 ms CPU inference}.}
       \resumeItemListEnd
 
   \resumeSubHeadingListEnd
@@ -163,19 +145,16 @@
 \section{Education}
   \resumeSubHeadingListStart
     \resumeProjectHeading
-      {\textbf{Rajasthan Technical University} $|$ \emph{B.Tech in Information Technology}}{\textit{\normalfont Kota, Rajasthan}}
+      {\textbf{Rajasthan Technical University} $|$ \emph{B.Tech, Information Technology}}{}
   \resumeSubHeadingListEnd
 
 %-----------SKILLS-----------
 \section{Technical Skills}
  \begin{itemize}[leftmargin=0in, label={}, topsep=2pt]
     \small{\item{
-     \textbf{Languages}: Python, TypeScript, SQL \\
-     \textbf{AI / ML}: PyTorch, HF Transformers, TRL, PEFT, Unsloth AI, vLLM, TEI, llm-compressor, Qdrant, Modal, Tinker, Scikit-learn \\
-     \textbf{Techniques}: LLM Fine-tuning, Reinforcement Learning, Deep Learning, RAG, Feature Engineering, Data Pipelines \\
-     \textbf{Data / Libraries}: Pandas, NumPy, OpenCV, NLTK, Matplotlib \\
-     \textbf{Backend / Databases}: FastAPI, Celery, Redis, PostgreSQL, Hatchet \\
-     \textbf{Cloud / DevOps / MLOps}: AWS/GCP, DigitalOcean, Docker, CI/CD, GitHub Actions
+     \textbf{AI/ML}: PyTorch, Hugging Face, TRL, PEFT, Unsloth, LLM Post-Training, Reinforcement Learning, RAG \\
+     \textbf{ML Systems}: vLLM, TEI, ONNX Runtime, MLflow, Modal, Tinker, Quantization \\
+     \textbf{Engineering}: Python, TypeScript, SQL, FastAPI, PostgreSQL, Qdrant, Redis, Hatchet, Docker, AWS/GCP
     }}
  \end{itemize}
 

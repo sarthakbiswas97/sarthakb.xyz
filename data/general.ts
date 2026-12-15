@@ -1,15 +1,15 @@
 export const user = {
   name: "sarthak biswas",
   location: "bangalore, india",
-  role: "ai engineer",
+  role: "applied ai engineer",
   openForWork: true,
   hero: {
-    subtitle: "ai engineer · post-training, evals, agent memory",
+    subtitle: "applied ai engineer · post-training, agent architecture, ml systems",
     userExcerpt:
-      "i post-train open models and build the memory and retrieval systems agents run on. i check the eval before i trust the model, and i know when not to train.",
+      "applied ai engineer focused on llm post-training, agent architecture and ml systems. experience across model alignment, memory and retrieval infrastructure, evaluation frameworks, and production inference.",
   },
   footer: {
-    subtitle: "ai engineer · post-training, evals, agent memory",
+    subtitle: "applied ai engineer · post-training, agent architecture, ml systems",
   },
   socials: {
     linkedin: "https://linkedin.com/in/sarthak-biswas",
