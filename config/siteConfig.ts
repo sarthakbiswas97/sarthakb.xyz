@@ -47,7 +47,7 @@ export const siteConfig = {
     "AI Engineer",
     "Machine Learning Engineer",
     "Post-training",
-    "LLM Fine-tuning",
+    "LLM Post-Training",
     "LoRA",
     "DPO",
     "GRPO",
@@ -64,6 +64,7 @@ export const siteConfig = {
     "PyTorch",
     "Hugging Face",
     "Libra AI",
+    "PromptAnim",
   ],
 };
 
